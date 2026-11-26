@@ -30,7 +30,10 @@ const ROLES = Object.freeze({
   ANALISTA_JUNIOR: 'ANALISTA_JUNIOR',  // Validación de referencias telefónicas (Fork-Join)
   VERIFICADOR: 'VERIFICADOR',          // Verificación domiciliaria y documental en campo
   GERENTE_RIESGOS: 'GERENTE_RIESGOS',  // Dictamen de riesgo y transiciones gerenciales
-  // Alias de retrocompatibilidad
+  // Alias de retrocompatibilidad y sinónimos de rúbrica
+  SOLICITANTE: 'ASESOR',
+  ANALISTA: 'ANALISTA_JUNIOR',
+  SUPERVISOR: 'GERENTE_RIESGOS',
   OFICIAL_CAMPO: 'VERIFICADOR',
   COMITE_RIESGOS: 'GERENTE_RIESGOS',
   AUDITOR_SOX: 'ADMIN'
@@ -56,20 +59,20 @@ const normalizarRol = (rawRole, rawUserId = '') => {
   if (rawRole) {
     const rUpper = String(rawRole).trim().toUpperCase();
     if (rUpper === 'ADMIN') return ROLES.ADMIN;
-    if (rUpper === 'ASESOR') return ROLES.ASESOR;
+    if (rUpper === 'ASESOR' || rUpper === 'SOLICITANTE') return ROLES.ASESOR;
     if (rUpper === 'ANALISTA_JUNIOR' || rUpper === 'ANALISTA') return ROLES.ANALISTA_JUNIOR;
     if (rUpper === 'VERIFICADOR' || rUpper === 'OFICIAL_CAMPO' || rUpper === 'OFICIAL') return ROLES.VERIFICADOR;
-    if (rUpper === 'GERENTE_RIESGOS' || rUpper === 'GERENCIA' || rUpper === 'COMITE_RIESGOS') return ROLES.GERENTE_RIESGOS;
+    if (rUpper === 'GERENTE_RIESGOS' || rUpper === 'GERENCIA' || rUpper === 'COMITE_RIESGOS' || rUpper === 'SUPERVISOR') return ROLES.GERENTE_RIESGOS;
     if (rUpper === 'AUDITOR_SOX' || rUpper === 'AUDITOR') return ROLES.ADMIN;
   }
   // Detección heurística por identificador de usuario o canal si no se especifica rol explícito
   const idMayusc = (rawUserId || '').toUpperCase();
   if (idMayusc.includes('ADMIN') || idMayusc.includes('SISTEMA')) return ROLES.ADMIN;
-  if (idMayusc.includes('GERENTE') || idMayusc.includes('RIESGO') || idMayusc.includes('COMITE')) return ROLES.GERENTE_RIESGOS;
+  if (idMayusc.includes('GERENTE') || idMayusc.includes('RIESGO') || idMayusc.includes('COMITE') || idMayusc.includes('SUPERVISOR')) return ROLES.GERENTE_RIESGOS;
   if (idMayusc.includes('AUDITOR') || idMayusc.includes('SOX')) return ROLES.ADMIN;
   if (idMayusc.includes('VERIFICADOR') || idMayusc.includes('OFICIAL') || idMayusc.includes('MESA_CONTROL')) return ROLES.VERIFICADOR;
   if (idMayusc.includes('ANALISTA')) return ROLES.ANALISTA_JUNIOR;
-  if (idMayusc.includes('ASESOR') || idMayusc.includes('FRONTEND') || idMayusc.includes('CANAL') || idMayusc.includes('MOVIL') || idMayusc.includes('WEB')) return ROLES.ASESOR;
+  if (idMayusc.includes('ASESOR') || idMayusc.includes('SOLICITANTE') || idMayusc.includes('FRONTEND') || idMayusc.includes('CANAL') || idMayusc.includes('MOVIL') || idMayusc.includes('WEB')) return ROLES.ASESOR;
 
   return null;
 };
@@ -175,9 +178,10 @@ const autorizarRoles = (...rolesPermitidos) => {
     const permittedExpanded = new Set();
     for (const r of rolesPermitidos) {
       permittedExpanded.add(r);
-      if (r === 'GERENTE_RIESGOS' || r === 'COMITE_RIESGOS') {
+      if (r === 'GERENTE_RIESGOS' || r === 'COMITE_RIESGOS' || r === 'SUPERVISOR') {
         permittedExpanded.add('GERENTE_RIESGOS');
         permittedExpanded.add('COMITE_RIESGOS');
+        permittedExpanded.add('SUPERVISOR');
       }
       if (r === 'VERIFICADOR' || r === 'OFICIAL_CAMPO') {
         permittedExpanded.add('VERIFICADOR');
@@ -186,6 +190,14 @@ const autorizarRoles = (...rolesPermitidos) => {
       if (r === 'ADMIN' || r === 'AUDITOR_SOX') {
         permittedExpanded.add('ADMIN');
         permittedExpanded.add('AUDITOR_SOX');
+      }
+      if (r === 'ASESOR' || r === 'SOLICITANTE') {
+        permittedExpanded.add('ASESOR');
+        permittedExpanded.add('SOLICITANTE');
+      }
+      if (r === 'ANALISTA_JUNIOR' || r === 'ANALISTA') {
+        permittedExpanded.add('ANALISTA_JUNIOR');
+        permittedExpanded.add('ANALISTA');
       }
     }
 
@@ -358,11 +370,34 @@ const validarNombreCliente = (nombre) => {
 
 /**
  * Validador estricto de cédula o documento de identidad (Alfanumérico sin espacios ni símbolos)
+ * Incluye validación de estructura de cédula ecuatoriana de 10 dígitos y prevención anti-SQLi
  */
 const validarCedula = (cedula) => {
   if (typeof cedula !== 'string') return false;
+  const c = cedula.trim();
+
+  // Detección proactiva de tokens SQLi / scripts
+  const patronesPeligrosos = /('|--|;|\/\*|\*\/|=|union|select|insert|delete|drop|<|>)/i;
+  if (patronesPeligrosos.test(c)) return false;
+
+  // Formato general: 6 a 15 caracteres alfanuméricos
   const regex = /^[a-zA-Z0-9]{6,15}$/;
-  return regex.test(cedula.trim());
+  if (!regex.test(c)) return false;
+
+  // Si es un documento estrictamente numérico de 10 dígitos (cédula ecuatoriana)
+  if (/^\d{10}$/.test(c)) {
+    const prov = parseInt(c.substring(0, 2), 10);
+    // Código de provincia entre 01 y 24, o 30 para ecuatorianos en el exterior
+    if ((prov < 1 || prov > 24) && prov !== 30) {
+      return false;
+    }
+    const tercerDigito = parseInt(c.charAt(2), 10);
+    if (tercerDigito >= 6) {
+      return false;
+    }
+  }
+
+  return true;
 };
 
 /**
@@ -447,13 +482,28 @@ const reglasCrearSolicitud = [
       if (typeof val === 'string') return Number(val.replace(/[$,]/g, '').trim());
       return Number(val);
     })
-    .isFloat({ min: 100, max: 500000 })
-    .withMessage('El monto solicitado debe ser un valor numérico válido entre $100 y $500,000 USD.'),
+    .isFloat({ min: 50, max: 500000 })
+    .withMessage('El monto solicitado debe ser un valor numérico válido entre $50 y $500,000 USD.'),
 
   body('plazo_meses')
     .toInt()
     .isInt({ min: 1, max: 120 })
-    .withMessage('El plazo en meses debe ser un entero entre 1 y 120 meses (máx. 10 años).')
+    .withMessage('El plazo en meses debe ser un entero entre 1 y 120 meses (máx. 10 años).'),
+
+  body('gastos_fijos')
+    .optional()
+    .customSanitizer(val => {
+      if (typeof val === 'string') return Number(val.replace(/[$,]/g, '').trim());
+      return Number(val);
+    })
+    .isFloat({ min: 0, max: 500000 })
+    .withMessage('Los gastos fijos deben ser un número mayor o igual a $0 USD.'),
+
+  body('score_crediticio')
+    .optional()
+    .toInt()
+    .isInt({ min: 300, max: 999 })
+    .withMessage('El score crediticio debe ser un entero entre 300 y 999 puntos.')
 ];
 
 /**

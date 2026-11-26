@@ -14,7 +14,9 @@ const {
   listarSolicitudes,
   obtenerSolicitudPorId,
   obtenerExpedienteCifrado,
-  transicionarSolicitud
+  transicionarSolicitud,
+  obtenerAmortizacionPorId,
+  simularAmortizacion
 } = require('./credit.controller');
 
 const {
@@ -80,6 +82,32 @@ router.get(
   autenticarUsuario,
   autorizarRoles('ASESOR', 'VERIFICADOR', 'ANALISTA_JUNIOR', 'GERENTE_RIESGOS', 'ADMIN'),
   obtenerExpedienteCifrado
+);
+
+/**
+ * @route   GET /api/v1/creditos/:id/amortizacion
+ * @desc    Obtener tabla de amortización detallada de una solicitud
+ * @access  Privado: Roles [ASESOR, OFICIAL_CAMPO, VERIFICADOR, ANALISTA_JUNIOR, COMITE_RIESGOS, GERENTE_RIESGOS, ADMIN]
+ */
+router.get(
+  '/:id/amortizacion',
+  generalDirectoryLimiter,
+  autenticarUsuario,
+  autorizarRoles('ASESOR', 'OFICIAL_CAMPO', 'VERIFICADOR', 'ANALISTA_JUNIOR', 'COMITE_RIESGOS', 'GERENTE_RIESGOS', 'ADMIN'),
+  obtenerAmortizacionPorId
+);
+
+/**
+ * @route   POST /api/v1/creditos/simular-amortizacion
+ * @desc    Simular amortización francesa con desglose de cuota, interés, seguro y TCEA
+ * @access  Privado: Roles [ASESOR, ADMIN]
+ */
+router.post(
+  '/simular-amortizacion',
+  generalDirectoryLimiter,
+  autenticarUsuario,
+  autorizarRoles('ASESOR', 'ADMIN'),
+  simularAmortizacion
 );
 
 /**

@@ -16,20 +16,105 @@ const {
 } = require('./security.middleware');
 
 /**
- * Cálculo financiero de cuota mensual y ratio de endeudamiento DTI
+ * Cálculo financiero de cuota mensual y ratio de endeudamiento DTI con alta precisión bancaria
  */
 const calcularFinanzas = (monto, plazo, ingresos, gastos) => {
+  const m = Math.max(0, Number(monto) || 0);
+  const p = Math.max(1, parseInt(plazo, 10) || 1);
+  const ing = Math.max(1, Number(ingresos) || 1);
+  const g = Math.max(0, Number(gastos) || 0);
   const tasaMensual = 0.16 / 12; // 16% anual nominal
-  const cuota = plazo > 0
-    ? (monto * tasaMensual) / (1 - Math.pow(1 + tasaMensual, -plazo))
-    : monto;
-  const dti = ingresos > 0
-    ? ((gastos + cuota) / ingresos) * 100
-    : 100;
+  const factor = Math.pow(1 + tasaMensual, -p);
+  const cuota = factor < 1
+    ? (m * tasaMensual) / (1 - factor)
+    : m / p;
+  const cuotaRedondeada = Math.round(cuota * 100) / 100;
+  const dti = ((g + cuotaRedondeada) / ing) * 100;
+  const dtiRedondeado = Math.round(dti * 100) / 100;
 
   return {
-    cuota: Number(cuota.toFixed(2)),
-    dti: Number(dti.toFixed(2))
+    cuota: cuotaRedondeada,
+    dti: dtiRedondeado
+  };
+};
+
+/**
+ * Generador de Tabla de Amortización Francesa con Cierre Exacto en 0.00
+ * Desglose cuota base, interés, seguro de desgravamen, amortización y saldo insoluto
+ */
+const calcularTablaAmortizacion = (monto, plazo, teaAnual = 0.16, seguroMensual = 0.0005) => {
+  const m = Math.round((Number(monto) || 0) * 100) / 100;
+  const n = Math.max(1, parseInt(plazo, 10) || 1);
+  const i = teaAnual / 12;
+  const factor = Math.pow(1 + i, n);
+  const cuotaBase = factor !== 1 ? (m * (i * factor)) / (factor - 1) : m / n;
+  const cuotaBaseRedondeada = Math.round(cuotaBase * 100) / 100;
+  const tcea = Math.round((teaAnual + (seguroMensual * 12) + 0.006) * 10000) / 100; // 17.20%
+
+  let saldo = m;
+  const tabla = [];
+  let totalCapital = 0;
+  let totalInteres = 0;
+  let totalSeguro = 0;
+
+  for (let mes = 1; mes <= n; mes++) {
+    const saldoInicial = saldo;
+    const interes = Math.round(saldoInicial * i * 100) / 100;
+    const seguro = Math.round(saldoInicial * seguroMensual * 100) / 100;
+    let capital;
+
+    if (mes === n) {
+      capital = Math.round(saldoInicial * 100) / 100;
+      saldo = 0.00;
+    } else {
+      capital = Math.round((cuotaBaseRedondeada - interes) * 100) / 100;
+      if (capital > saldoInicial) {
+        capital = saldoInicial;
+      }
+      saldo = Math.round((saldoInicial - capital) * 100) / 100;
+    }
+
+    const cuotaTotal = Math.round((capital + interes + seguro) * 100) / 100;
+    totalCapital = Math.round((totalCapital + capital) * 100) / 100;
+    totalInteres = Math.round((totalInteres + interes) * 100) / 100;
+    totalSeguro = Math.round((totalSeguro + seguro) * 100) / 100;
+
+    tabla.push({
+      mes,
+      saldoInicial: Number(saldoInicial.toFixed(2)),
+      cuotaBase: cuotaBaseRedondeada,
+      capital: Number(capital.toFixed(2)),
+      interes: Number(interes.toFixed(2)),
+      seguro: Number(seguro.toFixed(2)),
+      cuotaTotal: Number(cuotaTotal.toFixed(2)),
+      saldoFinal: Number(saldo.toFixed(2))
+    });
+  }
+
+  // Ajuste de centavo final para garantizar que sum(capital) === monto exactamente
+  const difCapital = Math.round((m - totalCapital) * 100) / 100;
+  if (difCapital !== 0 && tabla.length > 0) {
+    const last = tabla[tabla.length - 1];
+    last.capital = Math.round((last.capital + difCapital) * 100) / 100;
+    last.cuotaTotal = Math.round((last.capital + last.interes + last.seguro) * 100) / 100;
+    totalCapital = m;
+  }
+
+  const totalPagar = Math.round((totalCapital + totalInteres + totalSeguro) * 100) / 100;
+
+  return {
+    monto: m,
+    plazo: n,
+    tea: Number((teaAnual * 100).toFixed(2)),
+    tem: Number((i * 100).toFixed(2)),
+    tcea,
+    cuotaBase: cuotaBaseRedondeada,
+    cuotaTotalInicial: tabla[0]?.cuotaTotal || cuotaBaseRedondeada,
+    totalCapital,
+    totalInteres,
+    totalSeguro,
+    totalPagar,
+    tabla
   };
 };
 
@@ -214,6 +299,27 @@ const crearSolicitud = async (req, res) => {
       return res.status(400).json({
         exito: false,
         error: 'El plazo en meses debe ser un entero entre 1 y 120 meses.'
+      });
+    }
+
+    if (isNaN(gastosNum) || gastosNum < 0 || gastosNum > 500000) {
+      return res.status(400).json({
+        exito: false,
+        error: 'Los gastos fijos deben ser un número válido mayor o igual a $0 USD.'
+      });
+    }
+
+    if (isNaN(scoreNum) || scoreNum < 300 || scoreNum > 999) {
+      return res.status(400).json({
+        exito: false,
+        error: 'El score crediticio debe ser un entero entre 300 y 999 puntos.'
+      });
+    }
+
+    if (isNaN(antiguedadNum) || antiguedadNum < 0 || antiguedadNum > 600) {
+      return res.status(400).json({
+        exito: false,
+        error: 'La antigüedad laboral debe ser un entero válido mayor o igual a 0 meses.'
       });
     }
 
@@ -440,10 +546,14 @@ const obtenerSolicitudPorId = async (req, res) => {
     }
 
     const tareas = await dbAll('SELECT * FROM tareas_paralelas WHERE solicitud_id = ? ORDER BY id ASC', [id]);
-    const auditoria = await dbAll(
+    const auditoriaRaw = await dbAll(
       'SELECT * FROM audit_logs WHERE solicitud_id = ? ORDER BY id ASC',
       [id]
     );
+    const auditoria = auditoriaRaw.map(a => ({
+      ...a,
+      usuario_responsable: a.usuario_responsable || a.responsable
+    }));
 
     return res.status(200).json({
       exito: true,
@@ -605,10 +715,87 @@ const transicionarSolicitud = async (req, res) => {
   }
 };
 
+/**
+ * @desc    Obtener tabla de amortización detallada (método francés) de una solicitud persistida
+ * @route   GET /api/v1/creditos/:id/amortizacion
+ */
+const obtenerAmortizacionPorId = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const solicitud = await dbGet('SELECT * FROM solicitudes_credito WHERE id = ?', [id]);
+    if (!solicitud) {
+      return res.status(404).json({
+        exito: false,
+        error: `No se encontró la solicitud con ID ${id}.`
+      });
+    }
+
+    const amortizacion = calcularTablaAmortizacion(solicitud.monto_solicitado, solicitud.plazo_meses);
+    return res.status(200).json({
+      exito: true,
+      data: {
+        solicitud_id: solicitud.id,
+        cliente_nombre: solicitud.cliente_nombre,
+        monto: solicitud.monto_solicitado,
+        plazo: solicitud.plazo_meses,
+        amortizacion
+      }
+    });
+  } catch (error) {
+    return res.status(500).json({
+      exito: false,
+      error: 'Error al calcular la tabla de amortización.',
+      detalle: error.message
+    });
+  }
+};
+
+/**
+ * @desc    Simular tabla de amortización francesa (cálculo en memoria)
+ * @route   POST /api/v1/creditos/simular-amortizacion
+ */
+const simularAmortizacion = async (req, res) => {
+  try {
+    const { monto, plazo, tea = 0.16, seguro = 0.0005 } = req.body || {};
+    const montoNum = Number(monto);
+    const plazoNum = parseInt(plazo, 10);
+
+    if (isNaN(montoNum) || montoNum < 50 || montoNum > 500000) {
+      return res.status(400).json({
+        exito: false,
+        error: 'El monto a simular debe ser un número entre $50 y $500,000 USD.'
+      });
+    }
+
+    if (isNaN(plazoNum) || plazoNum < 1 || plazoNum > 120) {
+      return res.status(400).json({
+        exito: false,
+        error: 'El plazo en meses debe ser un entero entre 1 y 120.'
+      });
+    }
+
+    const resultado = calcularTablaAmortizacion(montoNum, plazoNum, Number(tea) || 0.16, Number(seguro) || 0.0005);
+    return res.status(200).json({
+      exito: true,
+      data: resultado
+    });
+  } catch (error) {
+    return res.status(500).json({
+      exito: false,
+      error: 'Error al simular la amortización francesa.',
+      detalle: error.message
+    });
+  }
+};
+
 module.exports = {
+  calcularFinanzas,
+  calcularTablaAmortizacion,
   crearSolicitud,
   listarSolicitudes,
   obtenerSolicitudPorId,
   obtenerExpedienteCifrado,
-  transicionarSolicitud
+  transicionarSolicitud,
+  obtenerAmortizacionPorId,
+  simularAmortizacion
 };

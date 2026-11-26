@@ -31,19 +31,19 @@ router.get(
   '/',
   generalDirectoryLimiter,
   autenticarUsuario,
-  autorizarRoles('OFICIAL_CAMPO', 'ADMIN'),
+  autorizarRoles('OFICIAL_CAMPO', 'VERIFICADOR', 'ANALISTA_JUNIOR', 'ANALISTA', 'ADMIN'),
   listarTareas
 );
 
 /**
  * @route   PATCH /api/v1/tareas/:id/completar
  * @desc    Completar/Rechazar tarea paralela y evaluar convergencia Join
- * @access  Privado: Roles [OFICIAL_CAMPO, ADMIN]
+ * @access  Privado: Roles [OFICIAL_CAMPO, VERIFICADOR, ANALISTA_JUNIOR, ADMIN]
  */
 router.patch(
   '/:id/completar',
   autenticarUsuario,
-  autorizarRoles('OFICIAL_CAMPO', 'ADMIN'),
+  autorizarRoles('OFICIAL_CAMPO', 'VERIFICADOR', 'ANALISTA_JUNIOR', 'ANALISTA', 'ADMIN'),
   reglasCompletarTarea,
   verificarValidaciones,
   completarTarea

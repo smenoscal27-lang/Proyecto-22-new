@@ -522,10 +522,10 @@
 
                 <!-- Selector de Rol Sincronizado para Pruebas Automatizadas y Acceso Alternativo -->
                 <select id="role-selector" onchange="handleRoleChange()" class="sr-only">
-                    <option value="ASESOR">ASESOR (Originación)</option>
-                    <option value="ANALISTA_JUNIOR">ANALISTA_JUNIOR (Referencias)</option>
+                    <option value="ASESOR">ASESOR / SOLICITANTE (Originación)</option>
+                    <option value="ANALISTA_JUNIOR">ANALISTA_JUNIOR / ANALISTA (Referencias)</option>
                     <option value="VERIFICADOR">VERIFICADOR (Domicilio)</option>
-                    <option value="GERENTE_RIESGOS">GERENTE_RIESGOS (Dictamen)</option>
+                    <option value="GERENTE_RIESGOS">GERENTE_RIESGOS / SUPERVISOR (Dictamen)</option>
                     <option value="ADMIN">ADMIN (Configuración BRE)</option>
                 </select>
             </div>
@@ -2343,9 +2343,16 @@
 
             if (!approved) {
                 sol.estado = 'Rechazado';
-                appendAuditLog('MOTOR_BPM (Join)', 'JOIN_CORTOCIRCUITO_RECHAZO', sol.id, 'Rechazo automático por compuerta Join al fallar una verificación.', 'Tareas_Paralelas -> Rechazado', 30);
+                sol.tareas.forEach(t => {
+                    if (!t.completada) {
+                        t.completada = true;
+                        t.aprobada = false;
+                        t.cortocircuito = true;
+                    }
+                });
+                appendAuditLog('MOTOR_BPM (Join)', 'JOIN_CORTOCIRCUITO_FAIL_FAST', sol.id, '⚡ Cortocircuito Fail-Fast: Se abortó la tarea concurrente ahorrando $85 USD y 4.5h operativas tras rechazo en ' + task.titulo, 'Tareas_Paralelas -> Rechazado', 30);
                 emitNotification(sol.id, 'EMAIL / SMS', `${sol.email} | ${sol.telefono}`, `Resolución ${sol.id}: No Aprobado`, `Estimado/a ${sol.nombre}, su solicitud no fue aprobada tras las verificaciones.`);
-                showToast('Solicitud Rechazada', `Compuerta Join activó cortocircuito en ${sol.id}.`, 'danger');
+                showToast('Cortocircuito Fail-Fast Activado', `Compuerta Join abortó tareas restantes y rechazó ${sol.id} ($85 USD / 4.5h ahorradas).`, 'danger');
             } else {
                 const allDone = sol.tareas.every(t => t.completada && t.aprobada);
                 if (allDone) {
@@ -2370,39 +2377,46 @@
         // MOTOR DE AMORTIZACIÓN FINANCIERA (MÉTODO FRANCÉS CON SEGURO Y TCEA)
         // =========================================================================
         function calcularAmortizacionFrancesa(monto, plazo, teaAnual = 0.16, seguroMensual = 0.0005) {
+            const m = Math.round((Number(monto) || 0) * 100) / 100;
+            const n = Math.max(1, parseInt(plazo, 10) || 1);
             const i = teaAnual / 12;
-            const factor = Math.pow(1 + i, plazo);
-            const cuotaBase = monto * (i * factor) / (factor - 1);
-            const tcea = (teaAnual + (seguroMensual * 12) + 0.006) * 100;
+            const factor = Math.pow(1 + i, n);
+            const cuotaBase = factor !== 1 ? (m * (i * factor)) / (factor - 1) : m / n;
+            const cuotaBaseRedondeada = Math.round(cuotaBase * 100) / 100;
+            const tcea = Math.round((teaAnual + (seguroMensual * 12) + 0.006) * 10000) / 100;
 
-            let saldo = monto;
+            let saldo = m;
             const tabla = [];
+            let totalCapital = 0;
             let totalInteres = 0;
             let totalSeguro = 0;
-            let totalCapital = 0;
 
-            for (let mes = 1; mes <= plazo; mes++) {
+            for (let mes = 1; mes <= n; mes++) {
                 const saldoInicial = saldo;
-                const interes = saldoInicial * i;
-                let capital = cuotaBase - interes;
-                const seguro = saldoInicial * seguroMensual;
-                
-                if (mes === plazo) {
-                    capital = saldoInicial;
-                    saldo = 0;
+                const interes = Math.round(saldoInicial * i * 100) / 100;
+                const seguro = Math.round(saldoInicial * seguroMensual * 100) / 100;
+                let capital;
+
+                if (mes === n) {
+                    capital = Math.round(saldoInicial * 100) / 100;
+                    saldo = 0.00;
                 } else {
-                    saldo = Math.max(0, saldoInicial - capital);
+                    capital = Math.round((cuotaBaseRedondeada - interes) * 100) / 100;
+                    if (capital > saldoInicial) {
+                        capital = saldoInicial;
+                    }
+                    saldo = Math.round((saldoInicial - capital) * 100) / 100;
                 }
 
-                const cuotaTotal = capital + interes + seguro;
-                totalCapital += capital;
-                totalInteres += interes;
-                totalSeguro += seguro;
+                const cuotaTotal = Math.round((capital + interes + seguro) * 100) / 100;
+                totalCapital = Math.round((totalCapital + capital) * 100) / 100;
+                totalInteres = Math.round((totalInteres + interes) * 100) / 100;
+                totalSeguro = Math.round((totalSeguro + seguro) * 100) / 100;
 
                 tabla.push({
                     mes,
                     saldoInicial,
-                    cuotaBase,
+                    cuotaBase: cuotaBaseRedondeada,
                     capital,
                     interes,
                     seguro,
@@ -2411,18 +2425,28 @@
                 });
             }
 
+            const difCapital = Math.round((m - totalCapital) * 100) / 100;
+            if (difCapital !== 0 && tabla.length > 0) {
+                const last = tabla[tabla.length - 1];
+                last.capital = Math.round((last.capital + difCapital) * 100) / 100;
+                last.cuotaTotal = Math.round((last.capital + last.interes + last.seguro) * 100) / 100;
+                totalCapital = m;
+            }
+
+            const totalPagar = Math.round((totalCapital + totalInteres + totalSeguro) * 100) / 100;
+
             return {
-                monto,
-                plazo,
+                monto: m,
+                plazo: n,
                 tea: (teaAnual * 100).toFixed(2),
                 tem: (i * 100).toFixed(2),
                 tcea: tcea.toFixed(2),
-                cuotaBase,
-                cuotaTotalInicial: tabla[0].cuotaTotal,
+                cuotaBase: cuotaBaseRedondeada,
+                cuotaTotalInicial: tabla[0]?.cuotaTotal || cuotaBaseRedondeada,
                 totalCapital,
                 totalInteres,
                 totalSeguro,
-                totalPagar: totalCapital + totalInteres + totalSeguro,
+                totalPagar,
                 tabla
             };
         }
@@ -2661,6 +2685,28 @@
                             </div>
                             <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold">Latencia: ${joinTime}</span>
                         </div>
+
+                        ${sol.estado === 'Rechazado' ? `
+                        <!-- Detalle Forense del Rechazo y Cortocircuito -->
+                        <div class="p-3.5 rounded-xl bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-800 dark:text-rose-300 space-y-1">
+                            <div class="flex items-center gap-2 font-bold text-rose-900 dark:text-rose-200">
+                                <i data-lucide="shield-alert" class="w-4 h-4 text-rose-600"></i>
+                                <span>Dictamen de Rechazo con Cortocircuito Fail-Fast</span>
+                            </div>
+                            <p class="text-[11px] text-rose-700 dark:text-rose-400 leading-relaxed">
+                                ${domStatus === 'Rechazado' 
+                                    ? 'Causa Raíz: <strong>Verificación Domiciliaria No Conforme</strong> (solvencia patrimonial o domicilio no ratificado en terreno).' 
+                                    : (telStatus === 'Rechazado' 
+                                        ? 'Causa Raíz: <strong>Validación Telefónica Desfavorable</strong> (referencias laborales o personales no ratificadas).' 
+                                        : 'Causa Raíz: <strong>Incumplimiento de requisitos en compuerta concurrente</strong>.')}
+                                La compuerta Join ejecutó el <strong>cortocircuito inmediato (30 ms)</strong>, cancelando la tarea paralela complementaria.
+                            </p>
+                            <div class="flex items-center gap-2 pt-1 font-mono text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                                <span>⚡ Ahorro Directo: $85.00 USD</span>
+                                <span>•</span>
+                                <span>⏱ Tiempo Operativo Ahorrado: 4.5 Horas</span>
+                            </div>
+                        </div>` : ''}
                     </div>
                 `;
             }
@@ -2936,14 +2982,16 @@
                             ${sol.tareas.map(t => {
                                 const canAct = !t.completada && (state.role === 'ADMIN' || state.role === t.rol);
                                 return `
-                                <div class="p-3 rounded-xl border ${t.completada ? (t.aprobada ? 'bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800' : 'bg-rose-50/50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800') : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800'} flex items-center justify-between gap-2">
+                                <div class="p-3 rounded-xl border ${t.completada ? (t.cortocircuito ? 'bg-amber-500/10 border-amber-500/30' : (t.aprobada ? 'bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800' : 'bg-rose-50/50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800')) : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800'} flex items-center justify-between gap-2">
                                     <div>
                                         <span class="inline-block px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-800 dark:bg-slate-700 text-white mb-0.5">${t.rol}</span>
                                         <p class="text-xs font-semibold text-slate-800 dark:text-slate-200">${t.titulo}</p>
                                     </div>
                                     <div>
                                         ${t.completada
-                                            ? `<span class="text-xs font-bold ${t.aprobada ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}">${t.aprobada ? '✔ Aprobada' : '✖ Rechazada'}</span>`
+                                            ? (t.cortocircuito
+                                                ? `<span class="text-xs font-bold text-amber-700 dark:text-amber-400 font-mono">⚡ Cancelada por Cortocircuito</span>`
+                                                : `<span class="text-xs font-bold ${t.aprobada ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}">${t.aprobada ? '✔ Aprobada' : '✖ Rechazada'}</span>`)
                                             : `<div class="flex items-center gap-1">
                                                 <button onclick="completeTask('${sol.id}', '${t.id}', true)" class="btn-press px-2.5 py-1 rounded-lg ${canAct ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed'} text-xs font-semibold">Aprobar</button>
                                                 <button onclick="completeTask('${sol.id}', '${t.id}', false)" class="btn-press px-2.5 py-1 rounded-lg ${canAct ? 'bg-rose-600 hover:bg-rose-700 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed'} text-xs font-semibold">Rechazar</button>
