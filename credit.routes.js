@@ -14,6 +14,7 @@ const {
   listarSolicitudes,
   obtenerSolicitudPorId,
   obtenerExpedienteCifrado,
+  obtenerDocumentosExpediente,
   transicionarSolicitud,
   obtenerAmortizacionPorId,
   simularAmortizacion
@@ -82,6 +83,19 @@ router.get(
   autenticarUsuario,
   autorizarRoles('ASESOR', 'VERIFICADOR', 'ANALISTA_JUNIOR', 'GERENTE_RIESGOS', 'ADMIN'),
   obtenerExpedienteCifrado
+);
+
+/**
+ * @route   GET /api/v1/creditos/:id/documentos
+ * @desc    Obtener documentos de respaldo y ficha para revisores (Visor de Expediente)
+ * @access  Privado: Roles [ADMIN, ANALISTA_JUNIOR, VERIFICADOR, GERENTE_RIESGOS]
+ */
+router.get(
+  '/:id/documentos',
+  generalDirectoryLimiter,
+  autenticarUsuario,
+  autorizarRoles('ADMIN', 'ANALISTA_JUNIOR', 'VERIFICADOR', 'GERENTE_RIESGOS'),
+  obtenerDocumentosExpediente
 );
 
 /**

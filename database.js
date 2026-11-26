@@ -177,6 +177,7 @@ const initDatabase = () => {
             kyc_detalle TEXT DEFAULT 'Documento de identidad verificado con éxito',
             documento_cedula_mime TEXT,
             documento_cedula_hash TEXT,
+            documentos_adjuntos_json TEXT,
             created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
           );
@@ -206,7 +207,8 @@ const initDatabase = () => {
           { name: 'kyc_estado', def: "TEXT DEFAULT 'Aprobado'" },
           { name: 'kyc_detalle', def: "TEXT DEFAULT 'Documento de identidad verificado con éxito'" },
           { name: 'documento_cedula_mime', def: 'TEXT' },
-          { name: 'documento_cedula_hash', def: 'TEXT' }
+          { name: 'documento_cedula_hash', def: 'TEXT' },
+          { name: 'documentos_adjuntos_json', def: 'TEXT' }
         ];
 
         for (const col of columnasNuevas) {
