@@ -12,7 +12,8 @@ const { cifrarAES256GCM, descifrarAES256GCM } = require('./src/services/crypto.s
 const {
   sanitizarTexto,
   validarNombreCliente,
-  validarCedula
+  validarCedula,
+  inspeccionarDocumentoKYC
 } = require('./security.middleware');
 
 /**
@@ -226,6 +227,8 @@ const crearSolicitud = async (req, res) => {
     const {
       cliente_nombre,
       cliente_cedula,
+      documento_cedula_b64,
+      documento_cedula_texto,
       ingresos_mensuales,
       monto_solicitado,
       plazo_meses,
@@ -323,11 +326,78 @@ const crearSolicitud = async (req, res) => {
       });
     }
 
-    // 2. CIFRADO EN REPOSO CON AES-256-GCM (Requisito de Seguridad Bancaria)
+    // 2. INSPECCIÓN REAL DE DOCUMENTO DE IDENTIDAD (NODO 1: KYC & IDENTIDAD)
+    const kycResult = inspeccionarDocumentoKYC(
+      documento_cedula_b64,
+      cedulaLimpia,
+      nombreLimpio,
+      documento_cedula_texto
+    );
+
+    // 3. CIFRADO EN REPOSO CON AES-256-GCM (Requisito de Seguridad Bancaria)
     const cedulaCifradaAES = cifrarAES256GCM(cedulaLimpia);
     const ingresosCifradosAES = cifrarAES256GCM(ingresosNum);
 
-    // 3. EVALUACIÓN DESACOPLADA EN MOTOR DE REGLAS SQLITE
+    // Si el documento es rechazado en KYC (Fail-Fast en Nodo 1)
+    if (!kycResult.aprobado) {
+      const insertRes = await dbRun(`
+        INSERT INTO solicitudes_credito (
+          cliente_nombre, cliente_cedula, ingresos_mensuales, monto_solicitado, plazo_meses,
+          estado_actual, nivel_riesgo, asesor_id, empresa_empleadora, antiguedad_meses,
+          gastos_fijos, telefono_celular, referencia_personal, articulo_financiar,
+          score_crediticio, dti_ratio, cedula_cifrada, ingresos_cifrados,
+          kyc_estado, kyc_detalle, documento_cedula_mime, documento_cedula_hash
+        ) VALUES (?, ?, ?, ?, ?, 'Rechazado', 'Alto (Fraude / KYC Fallido)', ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 'Rechazado', ?, ?, ?)
+      `, [
+        nombreLimpio, cedulaLimpia, ingresosNum, montoNum, plazoNum,
+        asesorLimpio, empresaLimpia, antiguedadNum, gastosNum, telefonoLimpio,
+        referenciaLimpia, articuloLimpio, scoreNum,
+        cedulaCifradaAES, ingresosCifradosAES,
+        kycResult.motivo, kycResult.mimeDetectado, kycResult.hashSha256 || null
+      ]);
+
+      const solicitudId = Number(insertRes.lastID);
+
+      await registrarLogAuditoria({
+        responsable: 'MOTOR_BPM (KYC_OCR)',
+        accion: 'KYC_IDENTIDAD_RECHAZADO',
+        solicitudId,
+        tiempoMs: kycResult.tiempo_ms,
+        transicion: 'NUEVA -> Rechazado',
+        estadoAnterior: 'NUEVA',
+        estadoNuevo: 'Rechazado',
+        estadoJson: {
+          motivo_rechazo: kycResult.motivo,
+          codigo_seguridad: kycResult.codigo,
+          mime_detectado: kycResult.mimeDetectado,
+          hash_sha256: kycResult.hashSha256,
+          tiempo_ms: kycResult.tiempo_ms,
+          cedula_cifrada: cedulaCifradaAES
+        },
+        ip
+      });
+
+      return res.status(400).json({
+        exito: false,
+        error: `Rechazo en Nodo 1 (KYC & Identidad): ${kycResult.motivo}`,
+        codigo_seguridad: kycResult.codigo || 'SEC_KYC_CONTENT_REJECTED',
+        nodo_kyc: {
+          aprobado: false,
+          estado: 'Rechazado',
+          motivo: kycResult.motivo,
+          tiempo_ms: kycResult.tiempo_ms,
+          mime_detectado: kycResult.mimeDetectado,
+          hash_sha256: kycResult.hashSha256
+        },
+        data: {
+          solicitud_id: solicitudId,
+          estado_actual: 'Rechazado',
+          nivel_riesgo: 'Alto (Fraude / KYC Fallido)'
+        }
+      });
+    }
+
+    // 4. EVALUACIÓN DESACOPLADA EN MOTOR DE REGLAS SQLITE
     const evaluacion = await evaluarReglasDesacopladas(
       montoNum,
       ingresosNum,
@@ -336,20 +406,22 @@ const crearSolicitud = async (req, res) => {
       plazoNum
     );
 
-    // 4. Inserción de la Solicitud en Estado Inicial
+    // 5. Inserción de la Solicitud en Estado Inicial
     const insertRes = await dbRun(`
       INSERT INTO solicitudes_credito (
         cliente_nombre, cliente_cedula, ingresos_mensuales, monto_solicitado, plazo_meses,
         estado_actual, nivel_riesgo, asesor_id, empresa_empleadora, antiguedad_meses,
         gastos_fijos, telefono_celular, referencia_personal, articulo_financiar,
-        score_crediticio, dti_ratio, cedula_cifrada, ingresos_cifrados
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        score_crediticio, dti_ratio, cedula_cifrada, ingresos_cifrados,
+        kyc_estado, kyc_detalle, documento_cedula_mime, documento_cedula_hash
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `, [
       nombreLimpio, cedulaLimpia, ingresosNum, montoNum, plazoNum,
       evaluacion.estadoAsignado, evaluacion.nivelRiesgo, asesorLimpio,
       empresaLimpia, antiguedadNum, gastosNum, telefonoLimpio,
       referenciaLimpia, articuloLimpio, scoreNum, evaluacion.dti,
-      cedulaCifradaAES, ingresosCifradosAES
+      cedulaCifradaAES, ingresosCifradosAES,
+      'Aprobado', kycResult.motivo, kycResult.mimeDetectado, kycResult.hashSha256
     ]);
 
     const solicitudId = Number(insertRes.lastID);
@@ -461,6 +533,14 @@ const crearSolicitud = async (req, res) => {
       data: {
         solicitud: solicitudFinal,
         decision_bpm: {
+          nodo_kyc: {
+            aprobado: true,
+            estado: 'Aprobado',
+            motivo: kycResult.motivo,
+            tiempo_ms: kycResult.tiempo_ms,
+            mime_detectado: kycResult.mimeDetectado,
+            hash_sha256: kycResult.hashSha256
+          },
           estado_asignado: evaluacion.estadoAsignado,
           nivel_riesgo: evaluacion.nivelRiesgo,
           regla_aplicada: evaluacion.reglaId,

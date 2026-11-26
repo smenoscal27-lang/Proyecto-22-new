@@ -268,6 +268,37 @@ async function ejecutarPruebasSeguridad() {
       throw new Error('FALLO DE SEGURIDAD: El archivo de log forense no fue generado.');
     }
 
+    // ------------------------------------------------------------------------
+    // PRUEBA 9: Inspección Real Anti-Fraude en Nodo 1 (KYC & Identidad)
+    // ------------------------------------------------------------------------
+    console.log('[TEST 9] Detección y rechazo Fail-Fast de archivo no válido en Nodo 1 KYC:');
+    const fakeDoc = Buffer.from('FAKE_UNRECOGNIZED_IMAGE_OR_MEME_CONTENT').toString('base64');
+    const reqKycFake = {
+      body: {
+        cliente_nombre: 'Mariana Peralta',
+        cliente_cedula: '0928374651',
+        ingresos_mensuales: 2200,
+        monto_solicitado: 3000,
+        plazo_meses: 12,
+        documento_cedula_b64: fakeDoc,
+        documento_cedula_texto: 'MEME_RANDOM_TEXT_NO_ID'
+      },
+      headers: { 'x-user-id': 'asesor_01', 'x-user-role': 'ASESOR' }
+    };
+    const resKycFake = crearMockRes();
+    await crearSolicitud(reqKycFake, resKycFake);
+
+    console.log(` -> Código HTTP tras KYC inválido: ${resKycFake.statusCode}`);
+    console.log(` -> Código de Seguridad: ${resKycFake.body?.codigo_seguridad}`);
+    console.log(` -> Nodo KYC Aprobado: ${resKycFake.body?.nodo_kyc?.aprobado}`);
+    console.log(` -> Motivo de Rechazo: ${resKycFake.body?.nodo_kyc?.motivo}`);
+
+    if (resKycFake.statusCode === 400 && resKycFake.body?.nodo_kyc?.aprobado === false) {
+      console.log(' -> [ÉXITO] Documento fraudulento/inválido rechazado inmediatamente en Nodo 1 KYC.\n');
+    } else {
+      throw new Error('FALLO DE SEGURIDAD: El documento falso no fue rechazado en el Nodo 1 KYC.');
+    }
+
     console.log('================================================================');
     console.log('✅ TODAS LAS PRUEBAS DE HARDENING Y CIBERSEGURIDAD PASARON (100%)');
     console.log('================================================================\n');

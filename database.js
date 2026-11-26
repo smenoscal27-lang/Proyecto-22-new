@@ -173,6 +173,10 @@ const initDatabase = () => {
             dti_ratio REAL DEFAULT 0,
             cedula_cifrada TEXT,
             ingresos_cifrados TEXT,
+            kyc_estado TEXT DEFAULT 'Aprobado',
+            kyc_detalle TEXT DEFAULT 'Documento de identidad verificado con éxito',
+            documento_cedula_mime TEXT,
+            documento_cedula_hash TEXT,
             created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
           );
@@ -198,7 +202,11 @@ const initDatabase = () => {
           { name: 'score_crediticio', def: 'INTEGER DEFAULT 700' },
           { name: 'dti_ratio', def: 'REAL DEFAULT 0' },
           { name: 'cedula_cifrada', def: 'TEXT' },
-          { name: 'ingresos_cifrados', def: 'TEXT' }
+          { name: 'ingresos_cifrados', def: 'TEXT' },
+          { name: 'kyc_estado', def: "TEXT DEFAULT 'Aprobado'" },
+          { name: 'kyc_detalle', def: "TEXT DEFAULT 'Documento de identidad verificado con éxito'" },
+          { name: 'documento_cedula_mime', def: 'TEXT' },
+          { name: 'documento_cedula_hash', def: 'TEXT' }
         ];
 
         for (const col of columnasNuevas) {
