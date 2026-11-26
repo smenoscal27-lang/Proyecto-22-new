@@ -37,7 +37,7 @@ async function ejecutarPruebas() {
     const req1 = {
       body: {
         cliente_nombre: 'Carlos Mendoza',
-        cliente_cedula: '0912345678',
+        cliente_cedula: '0912345675',
         ingresos_mensuales: 2200,
         monto_solicitado: 3000,
         plazo_meses: 24
@@ -63,7 +63,7 @@ async function ejecutarPruebas() {
     const req2 = {
       body: {
         cliente_nombre: 'Ana Valenzuela',
-        cliente_cedula: '1723456789',
+        cliente_cedula: '1723456784',
         ingresos_mensuales: 1800,
         monto_solicitado: 7500,
         plazo_meses: 36
@@ -89,7 +89,7 @@ async function ejecutarPruebas() {
     const req3 = {
       body: {
         cliente_nombre: 'Roberto Gomez',
-        cliente_cedula: '1102938475',
+        cliente_cedula: '1102938477',
         ingresos_mensuales: 3500,
         monto_solicitado: 22000,
         plazo_meses: 48

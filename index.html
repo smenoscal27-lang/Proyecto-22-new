@@ -841,9 +841,13 @@
                             <!-- Datos Personales -->
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                 <div>
-                                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Cédula / DNI</label>
-                                    <input type="text" id="inp-cedula" required value="0928374651"
-                                        class="input-minimal w-full rounded-xl px-3.5 py-2 text-sm outline-none font-mono">
+                                    <div class="flex items-center justify-between mb-1.5">
+                                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Cédula / DNI</label>
+                                        <span id="cedula-status-badge" class="text-[10px] font-mono px-2 py-0.5 rounded font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">✔ Cédula Válida</span>
+                                    </div>
+                                    <input type="text" id="inp-cedula" required value="0928374651" maxlength="15" oninput="onCedulaInputChange(this.value)"
+                                        class="input-minimal w-full rounded-xl px-3.5 py-2 text-sm outline-none font-mono transition-colors">
+                                    <p id="cedula-feedback" class="text-[10px] text-slate-400 mt-1">Registro Civil del Ecuador • Módulo 10</p>
                                 </div>
                                 <div class="sm:col-span-2">
                                     <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Nombres Completos del Titular</label>
@@ -1805,7 +1809,7 @@
                 },
                 {
                     id: 'SOL-1002',
-                    cedula: '1719283746',
+                    cedula: '1719283747',
                     nombre: 'Diego Montalvo',
                     empresa: 'Logística Express Ltda.',
                     antiguedad: 14,
@@ -2437,7 +2441,7 @@
                 document.getElementById('inp-plazo').value = '12';
                 document.getElementById('inp-score').value = 840;
             } else if (tipo === 'paralelo') {
-                document.getElementById('inp-cedula').value = '1719283746';
+                document.getElementById('inp-cedula').value = '1719283747';
                 document.getElementById('inp-nombre').value = 'Diego Montalvo';
                 document.getElementById('inp-empresa').value = 'Logística Express Ltda.';
                 document.getElementById('inp-antiguedad').value = 14;
@@ -2450,7 +2454,7 @@
                 document.getElementById('inp-plazo').value = '18';
                 document.getElementById('inp-score').value = 695;
             } else {
-                document.getElementById('inp-cedula').value = '0912039485';
+                document.getElementById('inp-cedula').value = '0912039484';
                 document.getElementById('inp-nombre').value = 'Roberto Benítez';
                 document.getElementById('inp-empresa').value = 'Constructora Andina S.A.';
                 document.getElementById('inp-antiguedad').value = 60;
@@ -2503,19 +2507,23 @@
             const plazo = parseInt(document.getElementById('inp-plazo').value);
             const score = parseInt(document.getElementById('inp-score').value);
 
-            // Asegurar documento de identidad activo
-            if (!state.activeCedulaDocument) {
+            // Validación Estricta de Identidad en Paso 1 (Cédula y Documento de Respaldo)
+            const checkCedula = validarCedulaEcuatoriana(cedula);
+            if (!state.activeCedulaDocument && checkCedula.valido) {
                 state.activeCedulaDocument = generarCedulaSintetica(cedula, nombre);
             }
 
-            const evalRes = evaluateBusinessRules(monto, ingresos, gastos, score, plazo);
+            const isDocInvalido = state.activeCedulaDocument ? state.activeCedulaDocument.valido === false : false;
+            const docNoCoincide = state.activeCedulaDocument && state.activeCedulaDocument.clientOcrText && !state.activeCedulaDocument.clientOcrText.includes(cedula.replace(/\D/g, ''));
+
             const newId = 'SOL-' + (1003 + state.solicitudes.length);
 
             // Sincronización con Backend si está disponible
             let backendRes = null;
             let backendOk = false;
+            let apiResponse = null;
             try {
-                const apiResponse = await fetch('/api/v1/creditos', {
+                apiResponse = await fetch('/api/v1/creditos', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -2543,13 +2551,21 @@
                 backendRes = await apiResponse.json().catch(() => null);
             } catch (apiErr) {}
 
-            // Detección de rechazo en Nodo 1 KYC (Fail-Fast)
-            const kycFallo = (backendRes?.nodo_kyc && !backendRes.nodo_kyc.aprobado) || 
-                             (state.activeCedulaDocument && state.activeCedulaDocument.valido === false);
+            // Detección Estricta e Inmediata de Falla en Paso 1 (Validación de Identidad / KYC)
+            const kycFallo = !checkCedula.valido || 
+                             isDocInvalido || 
+                             docNoCoincide ||
+                             (backendRes?.nodo_kyc && !backendRes.nodo_kyc.aprobado) || 
+                             (backendRes && backendRes.exito === false) ||
+                             (apiResponse && !apiResponse.ok);
 
             if (kycFallo) {
                 const elapsedMs = Math.round(performance.now() - t0) + 18;
-                const motivoRechazo = backendRes?.nodo_kyc?.motivo || state.activeCedulaDocument?.motivo || 'Documento no corresponde a una cédula válida o número no coincide';
+                const motivoRechazo = !checkCedula.valido 
+                    ? checkCedula.motivo 
+                    : (docNoCoincide 
+                        ? 'El número de cédula digitado no coincide con el archivo inspeccionado.' 
+                        : (backendRes?.nodo_kyc?.motivo || backendRes?.error || state.activeCedulaDocument?.motivo || 'Documento no corresponde a una cédula oficial o número falso.'));
 
                 const nuevaSol = {
                     id: newId,
@@ -2576,16 +2592,17 @@
                     reglaAplicada: 'FAIL_FAST_NODO_1_KYC',
                     tiempoProc: `${elapsedMs} ms`,
                     createdAt: Date.now(),
-                    tareas: []
+                    tareas: [],
+                    documentos: state.activeDocuments || generarDocumentosExpediente({ cedula, nombre, empresa, ingresos, gastos, monto, plazo, score })
                 };
 
                 state.solicitudes.unshift(nuevaSol);
 
                 appendAuditLog(
-                    'MOTOR_BPM (KYC_OCR)',
+                    'MOTOR_BPM (KYC_FAIL_FAST)',
                     'KYC_IDENTIDAD_RECHAZADO',
                     newId,
-                    `Fail-Fast en Nodo 1 (KYC & Identidad): ${motivoRechazo}`,
+                    `Fail-Fast en Paso 1 (Validación de Identidad): ${motivoRechazo}. Flujo BPM cancelado preventivamente.`,
                     'NUEVA -> Rechazado',
                     elapsedMs
                 );
@@ -2596,15 +2613,16 @@
                 const certBtn = document.getElementById('eval-cert-btn');
                 document.getElementById('eval-latency').textContent = `${elapsedMs} ms`;
                 card.classList.remove('hidden', 'border-emerald-500', 'border-amber-500');
-                card.classList.add('border-rose-500');
+                card.classList.add('border-rose-500', 'bg-rose-50/40', 'dark:bg-rose-950/20');
                 title.className = 'text-base font-bold text-rose-700 dark:text-rose-400 mb-1';
-                title.textContent = `❌ ${newId} Rechazado en Nodo 1 (KYC & Identidad)`;
-                desc.textContent = `Cortocircuito Fail-Fast: ${motivoRechazo}. Flujo BPM cancelado preventivamente.`;
+                title.textContent = `❌ ${newId} Rechazado en Paso 1 (Validación de Identidad)`;
+                desc.textContent = `Detención Automática por Rechazo: ${motivoRechazo}. El sistema bloqueó la solicitud y NO dio paso a ninguna evaluación financiera ni crediticia.`;
                 certBtn.classList.add('hidden');
 
-                showToast('Rechazo Inmediato KYC', motivoRechazo, 'danger');
+                showToast('Solicitud Bloqueada y Rechazada', `Paso 1: ${motivoRechazo}. Operación cancelada.`, 'danger');
                 saveState();
                 renderAll();
+                switchTab('bandeja');
                 return;
             }
 
@@ -2911,6 +2929,96 @@
 
         // =========================================================================
         
+        
+        // =========================================================================
+        // VALIDACIÓN OFICIAL DE CÉDULA ECUATORIANA (ALGORITMO MÓDULO 10)
+        // =========================================================================
+        function validarCedulaEcuatoriana(cedula) {
+            if (typeof cedula !== 'string') return { valido: false, motivo: 'La cédula debe ser texto.' };
+            const c = cedula.trim();
+
+            const patronesPeligrosos = /('|--|;|\/\*|\*\/|=|union|select|insert|delete|drop|<|>)/i;
+            if (patronesPeligrosos.test(c)) return { valido: false, motivo: 'Caracteres peligrosos o intento de inyección detectado.' };
+
+            if (!/^\d{10}$/.test(c)) {
+                return { valido: false, motivo: 'La cédula debe tener exactamente 10 dígitos numéricos.' };
+            }
+
+            const prov = parseInt(c.substring(0, 2), 10);
+            if ((prov < 1 || prov > 24) && prov !== 30) {
+                return { valido: false, motivo: `Código de provincia inválido (${c.substring(0, 2)}). Debe estar entre 01 y 24, o 30.` };
+            }
+
+            const tercerDigito = parseInt(c.charAt(2), 10);
+            if (tercerDigito >= 6) {
+                return { valido: false, motivo: `Tercer dígito inválido (${tercerDigito}). Para personas naturales debe ser menor a 6.` };
+            }
+
+            const coef = [2, 1, 2, 1, 2, 1, 2, 1, 2];
+            let suma = 0;
+            for (let i = 0; i < 9; i++) {
+                let v = parseInt(c.charAt(i), 10) * coef[i];
+                if (v >= 10) v -= 9;
+                suma += v;
+            }
+            const verif = (Math.ceil(suma / 10) * 10 - suma) % 10;
+            const real = parseInt(c.charAt(9), 10);
+            if (verif !== real) {
+                return { valido: false, motivo: `Dígito verificador incorrecto (esperado ${verif}, recibido ${real}). Cédula no válida ante el Registro Civil.` };
+            }
+
+            return { valido: true, motivo: 'Cédula de ciudadanía válida (Módulo 10 verificado).' };
+        }
+
+        function onCedulaInputChange(val) {
+            const badge = document.getElementById('cedula-status-badge');
+            const feedback = document.getElementById('cedula-feedback');
+            const input = document.getElementById('inp-cedula');
+            const lbl = document.getElementById('doc-cedula-lbl');
+            const nombre = document.getElementById('inp-nombre')?.value || 'TITULAR';
+
+            const res = validarCedulaEcuatoriana(val);
+            if (!res.valido) {
+                if (badge) {
+                    badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded font-bold bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300';
+                    badge.textContent = '❌ Cédula Falsa / Inválida';
+                }
+                if (feedback) {
+                    feedback.className = 'text-[10px] text-rose-600 dark:text-rose-400 mt-1 font-semibold';
+                    feedback.textContent = `❌ ${res.motivo}`;
+                }
+                if (input) {
+                    input.classList.add('border-rose-500');
+                }
+                if (lbl) {
+                    lbl.innerHTML = `<span class="truncate font-medium text-rose-600 dark:text-rose-400">❌ 1. Cédula No Válida</span> <span class="text-[9px] px-1 py-0.2 rounded bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 font-bold shrink-0">Falsa / Módulo 10</span>`;
+                }
+                state.activeCedulaDocument = {
+                    b64: null,
+                    filename: `cedula_${val}_invalida.png`,
+                    valido: false,
+                    motivo: res.motivo,
+                    clientOcrText: ''
+                };
+            } else {
+                if (badge) {
+                    badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300';
+                    badge.textContent = '✔ Cédula Válida';
+                }
+                if (feedback) {
+                    feedback.className = 'text-[10px] text-emerald-600 dark:text-emerald-400 mt-1 font-medium';
+                    feedback.textContent = '✔ Registro Civil del Ecuador • Módulo 10 Verificado';
+                }
+                if (input) {
+                    input.classList.remove('border-rose-500');
+                }
+                state.activeCedulaDocument = generarCedulaSintetica(val, nombre);
+                if (lbl) {
+                    lbl.innerHTML = `<span class="truncate font-medium text-emerald-600 dark:text-emerald-400">✔ 1. cedula_${val}.png</span> <span class="text-[9px] px-1 py-0.2 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-bold shrink-0">OCR OK</span>`;
+                }
+            }
+        }
+
         // =========================================================================
         // GENERADORES VISUALES DE DOCUMENTOS DEL CLIENTE (EXPEDIENTE DIGITAL)
         // =========================================================================
@@ -3384,7 +3492,7 @@
             }
 
             return `
-                <div id="bpm-diagram-${sol.id}" class="hidden p-4 rounded-2xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-800 space-y-3 animate-fade-in">
+                <div id="bpm-diagram-${sol.id}" class="${isKycRechazado ? '' : 'hidden'} p-4 rounded-2xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-800 space-y-3 animate-fade-in">
                     <div class="flex items-center justify-between pb-2 border-b border-slate-200/60 dark:border-slate-800">
                         <span class="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                             <i data-lucide="workflow" class="w-3.5 h-3.5 text-blue-500"></i>
@@ -3627,9 +3735,13 @@
                             <button id="btn-toggle-bpm-${sol.id}" onclick="toggleBpmDiagram('${sol.id}')" class="btn-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/70 hover:bg-blue-100 dark:hover:bg-blue-900 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-xs font-semibold transition">
                                 <i data-lucide="git-fork" class="w-3.5 h-3.5"></i> Diagrama Flujo BPM
                             </button>
+                            ${sol.estado !== 'Rechazado' ? `
                             <button onclick="openAmortizacionModal('${sol.id}')" class="btn-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition" title="Ver plan de pagos francés">
                                 <i data-lucide="calculator" class="w-3.5 h-3.5 text-emerald-500"></i> Amortización
-                            </button>
+                            </button>` : `
+                            <span class="text-[11px] font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950 px-2.5 py-1 rounded-xl border border-rose-200 dark:border-rose-800 flex items-center gap-1" title="Sin plan de amortización debido al rechazo inmediato">
+                                <i data-lucide="ban" class="w-3.5 h-3.5"></i> Sin Amortización
+                            </span>`} 
                             <button onclick="openExpedienteModal('${sol.id}')" class="btn-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition">
                                 <i data-lucide="eye" class="w-3.5 h-3.5"></i> Expediente AES
                             </button>
@@ -3677,9 +3789,14 @@
                             }).join('')}
                         </div>
                     </div>` : `
+                    ${sol.estado === 'Rechazado' ? `
+                    <div class="p-3 rounded-xl bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-800 dark:text-rose-300 font-semibold flex flex-wrap items-center justify-between gap-2">
+                        <span class="flex items-center gap-2"><i data-lucide="shield-alert" class="w-4 h-4 text-rose-600 shrink-0"></i> Solicitud Bloqueada y Rechazada en Paso 1 (Validación de Identidad). No se dio paso a ninguna evaluación financiera.</span>
+                        <span class="px-2 py-0.5 rounded font-mono text-[10px] font-bold bg-rose-200 dark:bg-rose-900 text-rose-900 dark:text-rose-200 shrink-0">FAIL_FAST_NODO_1</span>
+                    </div>` : `
                     <p class="text-xs text-emerald-700 dark:text-emerald-400 font-medium flex items-center gap-1.5">
                         <i data-lucide="zap" class="w-3.5 h-3.5"></i> Resuelta en ${sol.tiempoProc} mediante política ${sol.reglaAplicada}.
-                    </p>`}
+                    </p>`}`}
                 </div>`;
             }).join('');
             lucide.createIcons();

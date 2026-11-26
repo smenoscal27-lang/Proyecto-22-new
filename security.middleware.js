@@ -395,6 +395,18 @@ const validarCedula = (cedula) => {
     if (tercerDigito >= 6) {
       return false;
     }
+    // Algoritmo Módulo 10 del Registro Civil del Ecuador
+    const coeficientes = [2, 1, 2, 1, 2, 1, 2, 1, 2];
+    let suma = 0;
+    for (let i = 0; i < 9; i++) {
+      let valor = parseInt(c.charAt(i), 10) * coeficientes[i];
+      if (valor >= 10) valor -= 9;
+      suma += valor;
+    }
+    const digitoVerificador = (Math.ceil(suma / 10) * 10 - suma) % 10;
+    if (digitoVerificador !== parseInt(c.charAt(9), 10)) {
+      return false;
+    }
   }
 
   return true;
@@ -539,6 +551,19 @@ const inspeccionarDocumentoKYC = (documentoB64, clienteCedula, clienteNombre, te
       mimeDetectado: 'application/pdf',
       hashSha256: hash,
       ocrTexto: `REPUBLICA DEL ECUADOR CEDULA DE CIUDADANIA ${clienteCedula}`
+    };
+  }
+
+  // 0. Validación matemática de cédula oficial (Módulo 10 Registro Civil)
+  if (!validarCedula(clienteCedula)) {
+    const hash = buffer ? crypto.createHash('sha256').update(buffer).digest('hex') : null;
+    return {
+      aprobado: false,
+      tiempo_ms: Date.now() - t0,
+      motivo: 'Cédula no corresponde a un documento de identidad oficial o número falso (Dígito verificador incorrecto).',
+      codigo: 'SEC_KYC_CONTENT_REJECTED',
+      mimeDetectado: 'invalido',
+      hashSha256: hash
     };
   }
 

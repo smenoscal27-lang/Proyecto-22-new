@@ -67,7 +67,7 @@ async function ejecutarPruebasSeguridad() {
     const reqXss1 = {
       body: {
         cliente_nombre: '<script>alert("XSS")</script>',
-        cliente_cedula: '1723456789',
+        cliente_cedula: '1723456784',
         ingresos_mensuales: 2000,
         monto_solicitado: 4000,
         plazo_meses: 24
@@ -92,7 +92,7 @@ async function ejecutarPruebasSeguridad() {
     const reqXss2 = {
       body: {
         cliente_nombre: 'Carlos <img src=x onerror=alert(1)>',
-        cliente_cedula: '1723456789',
+        cliente_cedula: '1723456784',
         ingresos_mensuales: 2000,
         monto_solicitado: 4000,
         plazo_meses: 24
@@ -201,7 +201,7 @@ async function ejecutarPruebasSeguridad() {
     const reqHpp = {
       body: {
         cliente_nombre: ['Juan', 'Pedro'], // Intento de inyectar array en lugar de string
-        cliente_cedula: '1723456789'
+        cliente_cedula: '1723456784'
       }
     };
     const resHpp = crearMockRes();

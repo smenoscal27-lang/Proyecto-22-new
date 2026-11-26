@@ -127,7 +127,7 @@ async function ejecutarPruebasFinancieras() {
     const reqMontoNeg = {
       body: {
         cliente_nombre: 'Prueba Validacion',
-        cliente_cedula: '1723456789',
+        cliente_cedula: '1723456784',
         ingresos_mensuales: 2000,
         monto_solicitado: -500,
         plazo_meses: 12
@@ -146,7 +146,7 @@ async function ejecutarPruebasFinancieras() {
     const reqIngresoCero = {
       body: {
         cliente_nombre: 'Prueba Ingreso Cero',
-        cliente_cedula: '1723456789',
+        cliente_cedula: '1723456784',
         ingresos_mensuales: 0,
         monto_solicitado: 1000,
         plazo_meses: 12
@@ -165,7 +165,7 @@ async function ejecutarPruebasFinancieras() {
     const reqPlazoExcesivo = {
       body: {
         cliente_nombre: 'Prueba Plazo Excesivo',
-        cliente_cedula: '1723456789',
+        cliente_cedula: '1723456784',
         ingresos_mensuales: 2000,
         monto_solicitado: 1000,
         plazo_meses: 240
@@ -189,7 +189,7 @@ async function ejecutarPruebasFinancieras() {
     const reqBpm = {
       body: {
         cliente_nombre: 'Dario Santillan',
-        cliente_cedula: '0912345678',
+        cliente_cedula: '0912345675',
         ingresos_mensuales: 1800,
         monto_solicitado: 8000,
         plazo_meses: 24,
