@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" class="light">
+<html lang="es" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1620,7 +1620,7 @@
             currentUser: 'asesor@aurum.com',
             role: 'ASESOR',
             token: '',
-            theme: localStorage.getItem('aurum_theme') || 'light',
+            theme: localStorage.getItem('aurum_theme') || 'dark',
             currentTab: 'inicio',
             rules: [
                 {
@@ -1865,7 +1865,7 @@
         }
 
         function initTheme() {
-            const savedTheme = localStorage.getItem('aurum_theme') || 'light';
+            const savedTheme = localStorage.getItem('aurum_theme') || 'dark';
             state.theme = savedTheme;
             const isDark = savedTheme === 'dark';
             document.documentElement.classList.toggle('dark', isDark);
