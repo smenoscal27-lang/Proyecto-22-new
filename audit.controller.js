@@ -214,15 +214,35 @@ const verificarIntegridad = async (req, res) => {
 };
 
 /**
- * @desc    Exportar Reporte Forense y solicitudes en CSV
+ * @desc    Exportar Reporte Forense y solicitudes en CSV o JSON
  * @route   GET /api/v1/auditoria/exportar
  */
 const exportarAuditoria = async (req, res) => {
   try {
-    const { tipo = 'solicitudes' } = req.query;
+    const { tipo = 'solicitudes', formato = 'csv' } = req.query;
+    const isJson = String(formato).toLowerCase() === 'json';
 
     if (tipo === 'auditoria') {
       const logs = await dbAll('SELECT * FROM audit_logs ORDER BY id ASC');
+
+      if (isJson) {
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Content-Disposition', 'attachment; filename="reporte_auditoria_worm.json"');
+        return res.json({
+          exito: true,
+          entidad: 'audit_logs_worm',
+          total: logs.length,
+          fecha_exportacion: new Date().toISOString(),
+          data: logs.map(l => {
+            let jsonParsed = l.estado_json;
+            if (typeof l.estado_json === 'string') {
+              try { jsonParsed = JSON.parse(l.estado_json); } catch {}
+            }
+            return { ...l, estado_json: jsonParsed };
+          })
+        });
+      }
+
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
       res.setHeader('Content-Disposition', 'attachment; filename="reporte_auditoria_worm.csv"');
 
@@ -235,6 +255,19 @@ const exportarAuditoria = async (req, res) => {
 
     // Por defecto exportar solicitudes de crédito con SLA
     const solicitudes = await dbAll('SELECT * FROM solicitudes_credito ORDER BY id ASC');
+
+    if (isJson) {
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename="reporte_solicitudes_aurum_sla.json"');
+      return res.json({
+        exito: true,
+        entidad: 'solicitudes_credito_bpm',
+        total: solicitudes.length,
+        fecha_exportacion: new Date().toISOString(),
+        data: solicitudes
+      });
+    }
+
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="reporte_solicitudes_aurum_sla.csv"');
 
@@ -247,7 +280,7 @@ const exportarAuditoria = async (req, res) => {
     console.error('[-] Error en exportarAuditoria:', error);
     return res.status(500).json({
       exito: false,
-      error: 'Error al exportar reporte CSV.',
+      error: 'Error al exportar reporte.',
       detalle: error.message
     });
   }

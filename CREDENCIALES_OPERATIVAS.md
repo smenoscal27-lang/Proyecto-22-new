@@ -143,4 +143,40 @@ Para comprobar que las acciones quedaron blindadas e inmutables:
    * Columna `Tiempo (ms)`: Latencia real de procesamiento en backend.
    * Columna `Transición de Estado`: Trazabilidad formal (ej. `NUEVA -> Aprobado`, `NUEVA -> Tareas_Paralelas`).
    * Columna `Verificación Criptográfica`: Hash SHA-256 encadenado y certificado en verde.
-4. Exportar el reporte completo haciendo clic en el botón **Descargar Reporte CSV**.
+4. Exportar el reporte completo haciendo clic en los botones **Exportar CSV** o **Exportar JSON**.
+5. Inspeccionar la integridad criptográfica: Al hacer clic sobre cualquier hash en la tabla, se abre el modal de inspección forense donde se recalcula y verifica la firma SHA-256 en tiempo real.
+
+---
+
+## 5. Diagrama Visual Interactivo del Flujo BPM (Fork-Join + Cortocircuito)
+
+Dentro de cada solicitud en la **Bandeja de Flujos**, el operador puede presionar el botón **"Diagrama Flujo BPM"** para desplegar la topología gráfica del proceso:
+
+* **Nodo 1: KYC & Identidad:** Cédula y datos personales cifrados con AES-256-GCM (`18 ms`).
+* **Nodo 2: Score Bureau:** Validación paramétrica de buró crediticio (`42 ms`).
+* **Nodo 3: Capacidad DTI:** Ratio de endeudamiento cuota/ingreso (`9 ms`).
+* **Nodo 4: Motor BRE:** Evaluación de políticas desacopladas (`12 ms`).
+* **Bifurcación Fork (Riesgo Medio):**
+  * **Rama A:** Verificación Domiciliaria (`VERIFICADOR`, `210 ms`).
+  * **Rama B:** Validación Telefónica (`ANALISTA_JUNIOR`, `195 ms`).
+* **Compuerta Join & Cortocircuito:**
+  * **Convergencia Favorable (2/2):** Ambas ramas aprobadas -> Transición a `Aprobado` (`45 ms`).
+  * **⚡ Cortocircuito Fail-Fast:** Si cualquiera de las dos ramas es rechazada, el motor aborta el proceso en `30 ms` marcando la otra tarea como `Cancelado por Cortocircuito` y ahorrando $85 USD y 4.5 horas de trabajo operativo.
+
+---
+
+## 6. Simulador y Tabla de Amortización Francesa (TEA / TCEA)
+
+El sistema cuenta con cálculo financiero bancario de cuota fija (método francés):
+* **Fórmula:** Cuota Base $= M \times \frac{i \times (1+i)^n}{(1+i)^n - 1}$, con $i = \frac{TEA}{12} = \frac{16\%}{12} = 1.33\%$.
+* **Seguro de Desgravamen:** 0.05% mensual sobre saldo insoluto.
+* **TCEA Regulada:** 17.20% anualizada.
+* **Acceso:** Disponible con 1 clic en el cotizador de **Nueva Solicitud** y en cada expediente de crédito aprobado, con opción de descarga en CSV e impresión directa de cronograma de pagos.
+
+---
+
+## 7. Filtros Ejecutivos y Exportación Multiformato
+
+* **KPIs en Vivo en Bandeja:** Tasa de Aprobación, Capital Colocado, SLA Promedio y Ahorro Acumulado por Cortocircuito.
+* **Búsqueda Predictiva:** Filtrado instantáneo por titular, cédula o expediente (`SOL-1001`).
+* **Exportación:** Soporte completo de descarga en **CSV** (compatible con Microsoft Excel con BOM UTF-8) y **JSON** estandarizado tanto para expedientes crediticios como para la bitácora forense WORM.
