@@ -16,7 +16,8 @@
     "test:security": "node test-security.js",
     "test:wal": "node verify-db-wal.js",
     "test:finance": "node test-amortization.js",
-    "test:e2e": "node tests/e2e_completo.spec.js"
+    "test:e2e": "node tests/e2e_completo.spec.js",
+    "reset:factory": "node reset-factory.js"
   },
   "keywords": [
     "bpm",

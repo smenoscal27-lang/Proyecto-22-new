@@ -131,7 +131,7 @@ const initDatabase = () => {
         const usuariosOficiales = [
           ['usr_admin_01', 'admin@aurum.com', 'admin', 'Admin2026*', 'Carlos D\'Alessandro', 'ADMIN', 'Arquitecto y Administrador del Sistema', 'Tecnología & Seguridad Bancaria'],
           ['usr_asesor_01', 'asesor@aurum.com', 'asesor', 'Venta2026*', 'Valeria Alarcón', 'ASESOR', 'Asesora Senior de Créditos', 'Banca Personas & Ventas'],
-          ['usr_analista_01', 'analista@aurum.com', 'analista', 'Analista2026*', 'Javier Mendoza', 'ANALISTA_JUNIOR', 'Analista Junior de Referencias', 'Mesa de Validación Telefónica'],
+          ['usr_analista_01', 'analista@aurum.com', 'analista', 'Analista2026*', 'Javier Morales', 'ANALISTA_JUNIOR', 'Analista Junior de Referencias', 'Mesa de Validación Telefónica'],
           ['usr_verificador_01', 'verificador@aurum.com', 'verificador', 'Verif2026*', 'Marcos Villalba', 'VERIFICADOR', 'Verificador Domiciliario de Campo', 'Operaciones & Terreno'],
           ['usr_gerente_01', 'gerencia@aurum.com', 'gerencia', 'Gerencia2026*', 'Dr. Santiago Morales', 'GERENTE_RIESGOS', 'Gerente de Riesgos y Dictámenes', 'Comité de Riesgos Colegiados']
         ];
@@ -304,8 +304,16 @@ const initDatabase = () => {
           );
         `);
 
+        // Índices para búsquedas frecuentes
         await dbRun('CREATE INDEX IF NOT EXISTS idx_tareas_solicitud ON tareas_paralelas(solicitud_id);');
         await dbRun('CREATE INDEX IF NOT EXISTS idx_tareas_estado ON tareas_paralelas(estado);');
+
+        // Migración defensiva: columna resultado en tareas_paralelas
+        const colTareas = await dbAll('PRAGMA table_info(tareas_paralelas);');
+        const nombresColTareas = colTareas.map(c => c.name);
+        if (!nombresColTareas.includes('resultado')) {
+          await dbRun('ALTER TABLE tareas_paralelas ADD COLUMN resultado TEXT;');
+        }
 
         // 5. Tabla: audit_logs (Bitácora Inmutable WORM Oficial - Requisito Rúbrica)
         await dbRun(`

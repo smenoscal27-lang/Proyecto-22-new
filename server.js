@@ -219,6 +219,31 @@ app.delete('/api/v1/notificaciones', async (req, res) => {
   }
 });
 
+// Endpoint Administrativo Protegido: Restauración de Fábrica
+const { ejecutarResetFabrica } = require('./reset-factory');
+app.post('/api/v1/admin/reset-factory', async (req, res) => {
+  try {
+    const rawRole = req.headers['x-user-role'];
+    const rawUserId = req.headers['x-user-id'];
+    const { normalizarRol, ROLES } = require('./security.middleware');
+    const rol = normalizarRol(rawRole, rawUserId);
+    if (rol !== ROLES.ADMIN) {
+      return res.status(403).json({
+        exito: false,
+        error: 'Permiso denegado: Solo el Administrador (ADMIN) puede restaurar el sistema a estado de fábrica.'
+      });
+    }
+    const resultado = await ejecutarResetFabrica();
+    return res.json({
+      exito: true,
+      mensaje: 'Base de datos restaurada a estado de fábrica exitosamente.',
+      data: resultado
+    });
+  } catch (err) {
+    return res.status(500).json({ exito: false, error: err.message });
+  }
+});
+
 // ----------------------------------------------------------------------------
 // Soporte de Frontend y UI Web Bancaria
 // ----------------------------------------------------------------------------

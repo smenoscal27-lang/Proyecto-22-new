@@ -46,7 +46,7 @@ const USUARIOS_SISTEMA = [
     email: 'analista@aurum.com',
     username: 'analista',
     password: 'Analista2026*',
-    nombre: 'Javier Mendoza',
+    nombre: 'Javier Morales',
     role: ROLES.ANALISTA_JUNIOR,
     cargo: 'Analista Junior de Mesa de Control',
     departamento: 'Validación Telefónica & Referencias',

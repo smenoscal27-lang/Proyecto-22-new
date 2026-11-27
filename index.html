@@ -134,6 +134,56 @@
         }
     
         
+        /* PORTAL CORPORATIVO SPLIT-SCREEN & MALLA FINANCIERA ANIMADA */
+        .login-split-card {
+            max-width: 1060px;
+            width: 100%;
+            min-height: 610px;
+        }
+        .bg-mesh-aurum {
+            background-color: #0b1120;
+            background-image: 
+                radial-gradient(circle at 15% 20%, rgba(16, 185, 129, 0.18) 0%, transparent 40%),
+                radial-gradient(circle at 85% 25%, rgba(245, 158, 11, 0.15) 0%, transparent 38%),
+                radial-gradient(circle at 50% 85%, rgba(37, 99, 235, 0.20) 0%, transparent 48%);
+            position: relative;
+        }
+        .mesh-grid-pattern {
+            background-size: 28px 28px;
+            background-image: 
+                linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+        }
+        @keyframes floatMeshOrb {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-10px) scale(1.05); }
+        }
+        .animate-mesh-orb {
+            animation: floatMeshOrb 7s ease-in-out infinite;
+        }
+        .card-feature-aurum {
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+            transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .card-feature-aurum:hover {
+            background: rgba(30, 41, 59, 0.85);
+            border-color: rgba(255, 255, 255, 0.22);
+            transform: translateX(3px);
+        }
+        .role-card-select {
+            transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .role-card-select:hover {
+            transform: translateY(-1.5px);
+        }
+        .role-card-select.is-selected {
+            border-color: #2563eb !important;
+            background-color: rgba(37, 99, 235, 0.08) !important;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+        }
+
         /* Scrollbar sutil estilo Linear */
         ::-webkit-scrollbar { width: 5px; height: 5px; }
         ::-webkit-scrollbar-track { background: transparent; }
@@ -157,147 +207,250 @@
 
 
     <!-- ================================================================== -->
-    <!-- 1. PANTALLA DE LOGIN MINIMALISTA (RÚBRICA: 7 PTS)                  -->
+    <!-- 1. PORTAL CORPORATIVO SPLIT-SCREEN (RÚBRICA 7 PTS + PRESENTACIÓN)   -->
     <!-- ================================================================== -->
-    <div id="login-screen" class="fixed inset-0 bg-slate-50/95 dark:bg-[#090d16]/95 backdrop-blur-md z-50 flex items-center justify-center p-4 overflow-y-auto">
-        <div class="max-w-md w-full bg-white dark:bg-[#111827] rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-2xl p-7 sm:p-8 space-y-6 animate-fade-in">
-            <!-- Cabecera del Login -->
-            <div class="text-center space-y-2">
-                <div class="w-12 h-12 rounded-2xl bg-slate-950 dark:bg-slate-900 flex items-center justify-center mx-auto shadow-md border border-slate-800">
-                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none">
-                        <path d="M12 2L20.5 7V17L12 22L3.5 17V7L12 2Z" stroke="#38BDF8" stroke-width="2" stroke-linejoin="round"/>
-                        <path d="M8.5 12.2L11 14.7L16 9.5" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
+    <div id="login-screen" class="fixed inset-0 bg-slate-900/80 dark:bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div class="login-split-card bg-white dark:bg-[#0f172a] rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col lg:flex-row my-auto animate-fade-in">
+            
+            <!-- Columna Izquierda: Identidad, Valor Bancario y Malla Dinámica Animada -->
+            <div class="lg:w-1/2 p-7 sm:p-9 flex flex-col justify-between bg-mesh-aurum text-white relative overflow-hidden border-b lg:border-b-0 lg:border-r border-slate-800/80">
+                <!-- Malla de cuadrícula geométrica -->
+                <div class="absolute inset-0 mesh-grid-pattern pointer-events-none"></div>
+
+                <!-- Orbes flotantes dinámicos con CSS puro -->
+                <div class="absolute -top-12 -left-12 w-64 h-64 rounded-full bg-emerald-500/15 blur-3xl pointer-events-none animate-mesh-orb"></div>
+                <div class="absolute -bottom-16 -right-16 w-72 h-72 rounded-full bg-amber-500/12 blur-3xl pointer-events-none" style="animation: floatMeshOrb 9s ease-in-out infinite reverse;"></div>
+                <div class="absolute top-1/2 right-1/4 w-48 h-48 rounded-full bg-blue-500/15 blur-3xl pointer-events-none animate-mesh-orb" style="animation-duration: 11s;"></div>
+
+                <!-- Cabecera Superior Izquierda: Marca e Identidad Corporativa -->
+                <div class="relative z-10 space-y-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-2xl bg-slate-900/90 border border-slate-700 flex items-center justify-center shadow-lg shadow-blue-950/50">
+                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none">
+                                <path d="M12 2L20.5 7V17L12 22L3.5 17V7L12 2Z" stroke="#38BDF8" stroke-width="2" stroke-linejoin="round"/>
+                                <path d="M8.5 12.2L11 14.7L16 9.5" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h1 class="text-lg font-extrabold tracking-tight text-white font-sans">AURUM <span class="text-slate-400 font-medium">BPM</span></h1>
+                                <span class="text-[9px] font-mono px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30 font-bold uppercase tracking-wider">Credit Core</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 font-medium">Plataforma Fintech de Originación Bancaria</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1 pt-1">
+                        <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-white leading-tight">
+                            Originación y Aprobación Inteligente de Créditos
+                        </h2>
+                        <p class="text-xs text-slate-300/90 leading-relaxed">
+                            Automatiza la evaluación crediticia en milisegundos, previene fraudes de identidad documental mediante OCR y coordina revisiones simultáneas con auditoría inmutable de grado bancario.
+                        </p>
+                    </div>
                 </div>
-                <h1 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">AURUM <span class="font-medium text-slate-400 dark:text-slate-500">BPM Core</span></h1>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Acceso Seguro • Control de Acceso RBAC (5 Roles)</p>
-                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/80">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    AES-256-GCM • WORM SQLite • TLS 1.3
+
+                <!-- Tarjetas Dinámicas de Valor del Sistema -->
+                <div class="relative z-10 my-5 space-y-2.5">
+                    <!-- 1. Evaluación en Tiempo Real -->
+                    <div class="card-feature-aurum p-3 rounded-2xl flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-blue-400 shrink-0 mt-0.5">
+                            <i data-lucide="zap" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="text-xs font-bold text-white flex items-center gap-1.5">
+                                1. Evaluación en Tiempo Real
+                                <span class="text-[9px] font-mono text-emerald-400 bg-emerald-950/80 border border-emerald-800/80 px-1.5 py-0.2 rounded">&lt; 20 ms</span>
+                            </h3>
+                            <p class="text-[11px] text-slate-300/80 leading-normal mt-0.5">
+                                Decisión crediticia inmediata analizando capacidad de endeudamiento (DTI), score de buró y reglas declarativas sin latencia humana.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- 2. Revisión Simultánea y Ahorro -->
+                    <div class="card-feature-aurum p-3 rounded-2xl flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-400 shrink-0 mt-0.5">
+                            <i data-lucide="git-fork" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="text-xs font-bold text-white flex items-center gap-1.5">
+                                2. Revisión Simultánea y Ahorro
+                                <span class="text-[9px] font-mono text-amber-400 bg-amber-950/80 border border-amber-800/80 px-1.5 py-0.2 rounded">Fork-Join</span>
+                            </h3>
+                            <p class="text-[11px] text-slate-300/80 leading-normal mt-0.5">
+                                Dos áreas evaluando al mismo tiempo (campo y referencias telefónicas) con detención automática ante rechazo (Fail-Fast cortocircuito).
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- 3. Seguridad y Auditoría Inalterable -->
+                    <div class="card-feature-aurum p-3 rounded-2xl flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-400 shrink-0 mt-0.5">
+                            <i data-lucide="shield-check" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="text-xs font-bold text-white flex items-center gap-1.5">
+                                3. Seguridad y Auditoría Inalterable
+                                <span class="text-[9px] font-mono text-cyan-400 bg-cyan-950/80 border border-cyan-800/80 px-1.5 py-0.2 rounded">WORM</span>
+                            </h3>
+                            <p class="text-[11px] text-slate-300/80 leading-normal mt-0.5">
+                                Validación OCR documental, cifrado AES-256-GCM y bitácora forense WORM protegida por triggers de base de datos SQLite.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Indicador de Estado en Vivo en Pie -->
+                <div class="relative z-10 pt-2 border-t border-slate-800/90">
+                    <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/95 border border-slate-700/80 text-[10px] sm:text-[11px] text-slate-300 font-mono shadow-inner">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                        <span class="truncate">Motor BPM Activo • 5 Roles Operativos • Validación Documental Lista</span>
+                    </div>
                 </div>
             </div>
 
-            <!-- Formulario de Autenticación con Validación Backend / JWT -->
-            <form id="form-login" onsubmit="handleLoginSubmit(event)" class="space-y-4">
+            <!-- Columna Derecha: Acceso Corporativo & Selector Rápido de 5 Roles -->
+            <div class="lg:w-1/2 p-6 sm:p-8 flex flex-col justify-between bg-white dark:bg-[#0f172a] overflow-y-auto">
                 <div>
-                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Correo Institucional</label>
-                    <div class="relative">
-                        <input type="email" id="login-email" required value="asesor@aurum.com"
-                            class="input-minimal w-full rounded-xl pl-9 pr-3.5 py-2.5 text-sm outline-none font-medium" placeholder="usuario@aurum.com">
-                        <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+                    <!-- Cabecera Derecha -->
+                    <div class="space-y-1 mb-4">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Acceso a la Plataforma</h2>
+                            <span class="text-[10px] font-mono text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/70 border border-blue-200/80 dark:border-blue-800/80 px-2 py-0.5 rounded-full font-semibold">
+                                RBAC Grado Bancario
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                            Seleccione un perfil institucional o ingrese sus credenciales autorizadas.
+                        </p>
                     </div>
-                </div>
-                <div>
-                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Contraseña de Operador</label>
-                    <div class="relative">
-                        <input type="password" id="login-pass" required value="Venta2026*"
-                            class="input-minimal w-full rounded-xl pl-9 pr-10 py-2.5 text-sm outline-none font-mono" placeholder="••••••••">
-                        <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
-                        <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
-                            <i id="eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+
+                    <!-- Formulario de Credenciales con Glow Focus -->
+                    <form id="form-login" onsubmit="handleLoginSubmit(event)" class="space-y-3 mb-4">
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                                Correo Institucional
+                            </label>
+                            <div class="relative">
+                                <input type="email" id="login-email" required value="asesor@aurum.com"
+                                    class="input-minimal w-full rounded-xl pl-9 pr-3.5 py-2.5 text-xs sm:text-sm outline-none font-medium transition"
+                                    placeholder="usuario@aurum.com">
+                                <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                                Contraseña de Operador
+                            </label>
+                            <div class="relative">
+                                <input type="password" id="login-pass" required value="Venta2026*"
+                                    class="input-minimal w-full rounded-xl pl-9 pr-10 py-2.5 text-xs sm:text-sm outline-none font-mono transition"
+                                    placeholder="••••••••">
+                                <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+                                <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300" title="Ver / Ocultar">
+                                    <i id="eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Alerta de Error -->
+                        <p id="login-error" class="hidden text-xs text-rose-600 dark:text-rose-400 font-medium bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-900/60 rounded-xl px-3 py-2 flex items-center gap-2">
+                            <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 text-rose-500"></i>
+                            <span id="login-error-text">Credenciales inválidas. Verifique correo y contraseña.</span>
+                        </p>
+
+                        <!-- Botón Dinámico de Ingreso con Animación de Carga -->
+                        <button type="submit" id="btn-login-submit" class="btn-press w-full py-2.5 sm:py-3 px-4 rounded-xl bg-slate-900 hover:bg-blue-600 text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2">
+                            <i data-lucide="log-in" class="w-4 h-4"></i>
+                            <span id="btn-login-text">Iniciar Sesión Segura</span>
                         </button>
+                    </form>
+
+                    <!-- Selector Rápido de los 5 Roles Explicativo -->
+                    <div class="pt-3 border-t border-slate-100 dark:border-slate-800">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                Acceso Rápido por Rol (Demostración en 1 Clic)
+                            </span>
+                            <span class="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.2 rounded border border-emerald-200 dark:border-emerald-800">
+                                5 Roles
+                            </span>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <!-- 1. ASESOR COMERCIAL -->
+                            <button type="button" id="quick-role-asesor" onclick="quickFillAndLogin('asesor@aurum.com', 'Venta2026*', 'asesor')" class="role-card-select w-full p-2 rounded-xl border border-slate-200/90 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-700 hover:bg-emerald-50/30 dark:hover:bg-emerald-950/20 text-left transition flex items-center gap-2.5 group">
+                                <div class="w-7 h-7 rounded-full overflow-hidden shrink-0 border border-emerald-500/50">
+                                    <svg viewBox="0 0 40 40" class="w-full h-full"><rect width="40" height="40" rx="20" fill="#064e3b"/><circle cx="20" cy="15" r="7" fill="#6ee7b7"/><path d="M9 35 C9 26, 15 24, 20 24 C25 24, 31 26, 31 35 Z" fill="#10b981"/><circle cx="31" cy="31" r="5" fill="#10b981"/></svg>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-bold text-slate-900 dark:text-white truncate">1. Asesor Comercial <span class="font-normal text-slate-500 dark:text-slate-400">• Valeria Alarcón</span></span>
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                    </div>
+                                    <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate">Atención y registro de nuevas solicitudes</p>
+                                </div>
+                            </button>
+
+                            <!-- 2. ADMINISTRADOR -->
+                            <button type="button" id="quick-role-admin" onclick="quickFillAndLogin('admin@aurum.com', 'Admin2026*', 'admin')" class="role-card-select w-full p-2 rounded-xl border border-slate-200/90 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800/40 text-left transition flex items-center gap-2.5 group">
+                                <div class="w-7 h-7 rounded-full overflow-hidden shrink-0 border border-slate-600">
+                                    <svg viewBox="0 0 40 40" class="w-full h-full"><rect width="40" height="40" rx="20" fill="#1e1b4b"/><circle cx="20" cy="15" r="7" fill="#fcd34d"/><path d="M9 35 C9 26, 15 24, 20 24 C25 24, 31 26, 31 35 Z" fill="#6366f1"/><circle cx="31" cy="31" r="5" fill="#f59e0b"/></svg>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-bold text-slate-900 dark:text-white truncate">2. Administrador <span class="font-normal text-slate-500 dark:text-slate-400">• Carlos D'Alessandro</span></span>
+                                        <span class="w-1.5 h-1.5 rounded-full bg-slate-900 dark:bg-white"></span>
+                                    </div>
+                                    <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate">Gestión de reglas, auditoría WORM y control total</p>
+                                </div>
+                            </button>
+
+                            <!-- 3. ANALISTA JUNIOR -->
+                            <button type="button" id="quick-role-analista" onclick="quickFillAndLogin('analista@aurum.com', 'Analista2026*', 'analista')" class="role-card-select w-full p-2 rounded-xl border border-slate-200/90 dark:border-slate-800 hover:border-amber-400 dark:hover:border-amber-700 hover:bg-amber-50/30 dark:hover:bg-amber-950/20 text-left transition flex items-center gap-2.5 group">
+                                <div class="w-7 h-7 rounded-full overflow-hidden shrink-0 border border-amber-500/50">
+                                    <svg viewBox="0 0 40 40" class="w-full h-full"><rect width="40" height="40" rx="20" fill="#78350f"/><circle cx="20" cy="15" r="7" fill="#fde68a"/><path d="M9 35 C9 26, 15 24, 20 24 C25 24, 31 26, 31 35 Z" fill="#f59e0b"/><circle cx="31" cy="31" r="5" fill="#f59e0b"/></svg>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-bold text-slate-900 dark:text-white truncate">3. Analista Junior <span class="font-normal text-slate-500 dark:text-slate-400">• Javier Morales</span></span>
+                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                    </div>
+                                    <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate">Validación telefónica y referencias del cliente</p>
+                                </div>
+                            </button>
+
+                            <!-- 4. VERIFICADOR -->
+                            <button type="button" id="quick-role-verificador" onclick="quickFillAndLogin('verificador@aurum.com', 'Verif2026*', 'verificador')" class="role-card-select w-full p-2 rounded-xl border border-slate-200/90 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-700 hover:bg-blue-50/30 dark:hover:bg-blue-950/20 text-left transition flex items-center gap-2.5 group">
+                                <div class="w-7 h-7 rounded-full overflow-hidden shrink-0 border border-blue-500/50">
+                                    <svg viewBox="0 0 40 40" class="w-full h-full"><rect width="40" height="40" rx="20" fill="#1e3a8a"/><circle cx="20" cy="15" r="7" fill="#bae6fd"/><path d="M9 35 C9 26, 15 24, 20 24 C25 24, 31 26, 31 35 Z" fill="#0284c7"/><circle cx="31" cy="31" r="5" fill="#0284c7"/></svg>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-bold text-slate-900 dark:text-white truncate">4. Verificador <span class="font-normal text-slate-500 dark:text-slate-400">• Marcos Villalba</span></span>
+                                        <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                                    </div>
+                                    <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate">Inspección domiciliaria, laboral y garantías</p>
+                                </div>
+                            </button>
+
+                            <!-- 5. GERENTE DE RIESGOS -->
+                            <button type="button" id="quick-role-gerente" onclick="quickFillAndLogin('gerencia@aurum.com', 'Gerencia2026*', 'gerente')" class="role-card-select w-full p-2 rounded-xl border border-slate-200/90 dark:border-slate-800 hover:border-purple-400 dark:hover:border-purple-700 hover:bg-purple-50/30 dark:hover:bg-purple-950/20 text-left transition flex items-center gap-2.5 group">
+                                <div class="w-7 h-7 rounded-full overflow-hidden shrink-0 border border-purple-500/50">
+                                    <svg viewBox="0 0 40 40" class="w-full h-full"><rect width="40" height="40" rx="20" fill="#4a044e"/><circle cx="20" cy="15" r="7" fill="#f5d0fe"/><path d="M9 35 C9 26, 15 24, 20 24 C25 24, 31 26, 31 35 Z" fill="#9333ea"/><circle cx="31" cy="31" r="5" fill="#9333ea"/></svg>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-bold text-slate-900 dark:text-white truncate">5. Gerente de Riesgos <span class="font-normal text-slate-500 dark:text-slate-400">• Dr. Santiago Morales</span></span>
+                                        <span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
+                                    </div>
+                                    <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate">Dictamen de comités, excepciones y montos altos</p>
+                                </div>
+                            </button>
+                        </div>
                     </div>
-                </div>
-
-                <p id="login-error" class="hidden text-xs text-rose-600 dark:text-rose-400 font-medium bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-900/60 rounded-xl px-3 py-2 flex items-center gap-2">
-                    <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 text-rose-500"></i>
-                    <span id="login-error-text">Credenciales inválidas. Verifique correo y contraseña.</span>
-                </p>
-
-                <button type="submit" id="btn-login-submit" class="btn-press w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-blue-600 text-white font-semibold text-sm shadow-sm transition-colors flex items-center justify-center gap-2">
-                    <i data-lucide="log-in" class="w-4 h-4"></i>
-                    <span>Iniciar Sesión Segura</span>
-                </button>
-            </form>
-
-            <!-- Botones Discretos de Acceso Rápido por Rol (Demostración en Vivo en 1 Clic) -->
-            <div class="pt-4 border-t border-slate-100 dark:border-slate-800">
-                <div class="flex items-center justify-between mb-2.5">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Acceso Rápido por Rol (1 Clic)</span>
-                    <span class="text-[10px] font-mono text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/70 px-1.5 py-0.5 rounded">Rúbrica 7 pts</span>
-                </div>
-                <div class="grid grid-cols-2 gap-2 text-xs">
-                    <!-- 1. ASESOR -->
-                    <button type="button" onclick="quickFillAndLogin('asesor@aurum.com', 'Venta2026*')" class="btn-press p-2.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-700 hover:bg-emerald-50/30 dark:hover:bg-emerald-950/20 text-left transition group">
-                        <div class="flex items-center gap-2 mb-1">
-                            <div class="w-6 h-6 rounded-full overflow-hidden shrink-0 border border-emerald-500/40">
-                                <svg viewBox="0 0 40 40" class="w-full h-full"><rect width="40" height="40" rx="20" fill="#064e3b"/><circle cx="20" cy="15" r="7" fill="#6ee7b7"/><path d="M9 35 C9 26, 15 24, 20 24 C25 24, 31 26, 31 35 Z" fill="#10b981"/><circle cx="31" cy="31" r="5" fill="#10b981"/></svg>
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <div class="flex items-center justify-between">
-                                    <span class="font-bold text-slate-900 dark:text-white truncate">1. ASESOR</span>
-                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                </div>
-                            </div>
-                        </div>
-                        <span class="text-[10px] text-slate-500 dark:text-slate-400 block truncate font-medium">Valeria Alarcón</span>
-                        <span class="text-[9px] font-mono text-slate-400 dark:text-slate-500 block truncate">asesor@aurum.com</span>
-                    </button>
-
-                    <!-- 2. ADMIN -->
-                    <button type="button" onclick="quickFillAndLogin('admin@aurum.com', 'Admin2026*')" class="btn-press p-2.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800/40 text-left transition group">
-                        <div class="flex items-center gap-2 mb-1">
-                            <div class="w-6 h-6 rounded-full overflow-hidden shrink-0 border border-slate-600">
-                                <svg viewBox="0 0 40 40" class="w-full h-full"><rect width="40" height="40" rx="20" fill="#1e1b4b"/><circle cx="20" cy="15" r="7" fill="#fcd34d"/><path d="M9 35 C9 26, 15 24, 20 24 C25 24, 31 26, 31 35 Z" fill="#6366f1"/><circle cx="31" cy="31" r="5" fill="#f59e0b"/></svg>
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <div class="flex items-center justify-between">
-                                    <span class="font-bold text-slate-900 dark:text-white truncate">2. ADMIN</span>
-                                    <span class="w-1.5 h-1.5 rounded-full bg-slate-900 dark:bg-white"></span>
-                                </div>
-                            </div>
-                        </div>
-                        <span class="text-[10px] text-slate-500 dark:text-slate-400 block truncate font-medium">Carlos D'Alessandro</span>
-                        <span class="text-[9px] font-mono text-slate-400 dark:text-slate-500 block truncate">admin@aurum.com</span>
-                    </button>
-
-                    <!-- 3. ANALISTA J. -->
-                    <button type="button" onclick="quickFillAndLogin('analista@aurum.com', 'Analista2026*')" class="btn-press p-2.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 hover:border-amber-400 dark:hover:border-amber-700 hover:bg-amber-50/30 dark:hover:bg-amber-950/20 text-left transition group">
-                        <div class="flex items-center gap-2 mb-1">
-                            <div class="w-6 h-6 rounded-full overflow-hidden shrink-0 border border-amber-500/40">
-                                <svg viewBox="0 0 40 40" class="w-full h-full"><rect width="40" height="40" rx="20" fill="#78350f"/><circle cx="20" cy="15" r="7" fill="#fde68a"/><path d="M9 35 C9 26, 15 24, 20 24 C25 24, 31 26, 31 35 Z" fill="#f59e0b"/><circle cx="31" cy="31" r="5" fill="#f59e0b"/></svg>
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <div class="flex items-center justify-between">
-                                    <span class="font-bold text-slate-900 dark:text-white truncate">3. ANALISTA J.</span>
-                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                                </div>
-                            </div>
-                        </div>
-                        <span class="text-[10px] text-slate-500 dark:text-slate-400 block truncate font-medium">Javier Morales</span>
-                        <span class="text-[9px] font-mono text-slate-400 dark:text-slate-500 block truncate">analista@aurum.com</span>
-                    </button>
-
-                    <!-- 4. VERIFICADOR -->
-                    <button type="button" onclick="quickFillAndLogin('verificador@aurum.com', 'Verif2026*')" class="btn-press p-2.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-700 hover:bg-blue-50/30 dark:hover:bg-blue-950/20 text-left transition group">
-                        <div class="flex items-center gap-2 mb-1">
-                            <div class="w-6 h-6 rounded-full overflow-hidden shrink-0 border border-blue-500/40">
-                                <svg viewBox="0 0 40 40" class="w-full h-full"><rect width="40" height="40" rx="20" fill="#1e3a8a"/><circle cx="20" cy="15" r="7" fill="#bae6fd"/><path d="M9 35 C9 26, 15 24, 20 24 C25 24, 31 26, 31 35 Z" fill="#0284c7"/><circle cx="31" cy="31" r="5" fill="#0284c7"/></svg>
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <div class="flex items-center justify-between">
-                                    <span class="font-bold text-slate-900 dark:text-white truncate">4. VERIFICADOR</span>
-                                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-                                </div>
-                            </div>
-                        </div>
-                        <span class="text-[10px] text-slate-500 dark:text-slate-400 block truncate font-medium">Marcos Villalba</span>
-                        <span class="text-[9px] font-mono text-slate-400 dark:text-slate-500 block truncate">verificador@aurum.com</span>
-                    </button>
-
-                    <!-- 5. GERENTE DE RIESGOS -->
-                    <button type="button" onclick="quickFillAndLogin('gerencia@aurum.com', 'Gerencia2026*')" class="btn-press col-span-2 p-2.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 hover:border-purple-400 dark:hover:border-purple-700 hover:bg-purple-50/30 dark:hover:bg-purple-950/20 text-left transition flex items-center justify-between group">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            <div class="w-7 h-7 rounded-full overflow-hidden shrink-0 border border-purple-500/40">
-                                <svg viewBox="0 0 40 40" class="w-full h-full"><rect width="40" height="40" rx="20" fill="#4a044e"/><circle cx="20" cy="15" r="7" fill="#f5d0fe"/><path d="M9 35 C9 26, 15 24, 20 24 C25 24, 31 26, 31 35 Z" fill="#9333ea"/><circle cx="31" cy="31" r="5" fill="#9333ea"/></svg>
-                            </div>
-                            <div class="min-w-0">
-                                <span class="font-bold text-slate-900 dark:text-white block truncate">5. GERENTE DE RIESGOS</span>
-                                <span class="text-[10px] text-slate-500 dark:text-slate-400 block truncate font-medium">Dr. Santiago Morales • gerencia@aurum.com</span>
-                            </div>
-                        </div>
-                        <span class="w-2 h-2 rounded-full bg-purple-600 shrink-0"></span>
-                    </button>
                 </div>
             </div>
         </div>
@@ -471,6 +624,12 @@
             <!-- Controles Derechos: Conmutador Claro/Oscuro, Notificaciones, Perfil de Operador y Selector -->
             <div class="flex items-center gap-2 shrink-0">
                 
+                <!-- Botón de Restauración a Estado de Fábrica (Protegido para ADMIN) -->
+                <button type="button" id="btn-header-reset-factory" onclick="confirmarYRestaurarFabrica()" class="hidden btn-press flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-300 dark:border-amber-800/80 text-xs font-semibold transition" title="Restaurar Base de Datos a Estado de Fábrica (Demo Limpia)">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span class="hidden md:inline">Restaurar Fábrica</span>
+                </button>
+
                 <!-- Conmutador Visual Segmentado de Modo Claro / Oscuro -->
                 <div class="flex items-center bg-slate-100 dark:bg-slate-800/90 p-0.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 shadow-2xs">
                     <button type="button" onclick="setTheme('light')" id="theme-btn-light" class="theme-btn-segment flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold" title="Activar Modo Claro">
@@ -1917,7 +2076,118 @@
             } catch (e) {}
         }
 
+        const CURRENT_APP_VERSION = '2.5.0-FACTORY-CLEAN';
+
+        function verificarYLimpiarCacheVersion() {
+            try {
+                const versionGuardada = localStorage.getItem('aurum_app_version');
+                if (versionGuardada !== CURRENT_APP_VERSION) {
+                    console.log(`[*] Actualización institucional detectada (${versionGuardada} -> ${CURRENT_APP_VERSION}). Purgando estado previo...`);
+                    localStorage.removeItem('aurum_bpm_state_v2');
+                    localStorage.removeItem('aurum_solicitudes');
+                    localStorage.removeItem('aurum_logs');
+                    sessionStorage.clear();
+                    localStorage.setItem('aurum_app_version', CURRENT_APP_VERSION);
+                }
+            } catch (e) {
+                console.warn('[-] Error en verificación de versión:', e);
+            }
+        }
+
+        async function confirmarYRestaurarFabrica() {
+            if (!confirm('¿Desea restaurar la base de datos a estado de fábrica? Esta acción reiniciará las solicitudes al estado modelo inicial de demostración (SOL-1001 y SOL-1002) y limpiará datos de prueba.')) {
+                return;
+            }
+
+            try {
+                showToast('Restaurando...', 'Restableciendo base de datos y memoria a estado de fábrica...', 'info');
+                const res = await fetch('/api/v1/admin/reset-factory', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-user-id': state.currentUser || 'admin@aurum.com',
+                        'x-user-role': state.role || 'ADMIN'
+                    }
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    console.log('[+] Reseteo backend completado exitosamente:', data);
+                }
+            } catch (e) {
+                console.warn('[-] Modo cliente o backend desconectado para reset:', e);
+            }
+
+            // Purgar almacenamiento local
+            localStorage.removeItem('aurum_bpm_state_v2');
+            localStorage.removeItem('aurum_solicitudes');
+            localStorage.removeItem('aurum_logs');
+            sessionStorage.clear();
+            localStorage.setItem('aurum_app_version', CURRENT_APP_VERSION);
+
+            // Reestablecer estado local a factory
+            state.solicitudes = [
+                {
+                    id: 'SOL-1001',
+                    cedula: '0928374651',
+                    nombre: 'Sofía Salgado',
+                    empresa: 'Banco Internacional S.A.',
+                    antiguedad: 42,
+                    telefono: '0995123498',
+                    referencia: 'Elena Torres - 0984123987',
+                    email: 'ssalgado@correo.com',
+                    producto: 'Crédito Electrodomésticos y Tecnología',
+                    ingresos: 1600,
+                    gastos: 200,
+                    monto: 490,
+                    plazo: 12,
+                    score: 840,
+                    dti: 15.3,
+                    estado: 'Aprobado',
+                    ruta: 'AUTO_APROBAR',
+                    reglaAplicada: 'RULE_01',
+                    tiempoProc: '138 ms',
+                    createdAt: Date.now() - 3600000,
+                    tareas: []
+                },
+                {
+                    id: 'SOL-1002',
+                    cedula: '1719283747',
+                    nombre: 'Diego Montalvo',
+                    empresa: 'Logística Express Ltda.',
+                    antiguedad: 14,
+                    telefono: '0983214567',
+                    referencia: 'Marco Vera - 0997654321',
+                    email: 'dmontalvo@correo.com',
+                    producto: 'Línea Blanca Completa Hogar',
+                    ingresos: 1100,
+                    gastos: 250,
+                    monto: 1450,
+                    plazo: 18,
+                    score: 695,
+                    dti: 30.1,
+                    estado: 'Tareas_Paralelas',
+                    ruta: 'RIESGO_MEDIO_PARALELO',
+                    reglaAplicada: 'RULE_02',
+                    tiempoProc: '152 ms',
+                    createdAt: Date.now() - 900000,
+                    tareas: [
+                        { id: 'T-1002A', rol: 'ANALISTA_JUNIOR', titulo: 'Validación Telefónica de Referencias', completada: true, aprobada: true },
+                        { id: 'T-1002B', rol: 'VERIFICADOR', titulo: 'Verificación Domiciliaria en Terreno', completada: false, aprobada: null }
+                    ]
+                }
+            ];
+            state.logs = [];
+            appendAuditLog('ADMIN (admin@aurum.com)', 'SISTEMA_RESTAURADO_FABRICA', 'CORE', 'Servicios bancarios y SQLite WAL restaurados a fábrica', 'RESET -> READY', 14);
+            appendAuditLog('ASESOR (asesor@aurum.com)', 'SOLICITUD_ORIGINADA_AES256', 'SOL-1001', 'Datos del titular cifrados bajo AES-256-GCM', 'NUEVA -> Aprobado', 138);
+            appendAuditLog('MOTOR_BPM', 'DISPARO_TAREAS_PARALELAS_FORK', 'SOL-1002', 'Bifurcación concurrente (Domicilio + Referencias)', 'NUEVA -> Tareas_Paralelas', 152);
+
+            saveState();
+            renderAll();
+            showToast('Estado de Fábrica Restaurado', 'El sistema ha vuelto a sus datos originales de presentación.', 'success');
+        }
+
         function loadState() {
+            verificarYLimpiarCacheVersion();
             try {
                 const raw = localStorage.getItem('aurum_bpm_state_v2');
                 if (raw) {
@@ -1941,9 +2211,6 @@
         }
 
         // =========================================================================
-        // MOTOR DE TEMAS: MODO CLARO Y OSCURO (LIGHT & DARK THEME)
-        // =========================================================================
-                // =========================================================================
         // MOTOR DE TEMAS: MODO CLARO Y OSCURO (LIGHT & DARK THEME)
         // =========================================================================
         function setTheme(mode) {
@@ -2001,9 +2268,17 @@
             inp.type = inp.type === 'password' ? 'text' : 'password';
         }
 
-        function quickFillAndLogin(email, pass) {
+        function quickFillAndLogin(email, pass, roleKey) {
             document.getElementById('login-email').value = email;
             document.getElementById('login-pass').value = pass;
+
+            // Feedback visual: resaltar la tarjeta de rol seleccionada
+            document.querySelectorAll('.role-card-select').forEach(card => card.classList.remove('is-selected'));
+            if (roleKey) {
+                const targetCard = document.getElementById(`quick-role-${roleKey}`);
+                if (targetCard) targetCard.classList.add('is-selected');
+            }
+
             handleLoginSubmit(new Event('submit'));
         }
 
@@ -2011,6 +2286,18 @@
             if (e && e.preventDefault) e.preventDefault();
             const email = document.getElementById('login-email').value.trim().toLowerCase();
             const pass = document.getElementById('login-pass').value;
+
+            const btnSubmit = document.getElementById('btn-login-submit');
+            if (btnSubmit) {
+                btnSubmit.disabled = true;
+                btnSubmit.innerHTML = `
+                    <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span>Verificando credenciales...</span>
+                `;
+            }
 
             const t0 = performance.now();
             let authSuccess = false;
@@ -2049,6 +2336,15 @@
             }
 
             const elapsed = Math.round(performance.now() - t0);
+
+            if (btnSubmit) {
+                btnSubmit.disabled = false;
+                btnSubmit.innerHTML = `
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span id="btn-login-text">Iniciar Sesión Segura</span>
+                `;
+                lucide.createIcons();
+            }
 
             if (!authSuccess) {
                 document.getElementById('login-error').classList.remove('hidden');
@@ -2122,7 +2418,7 @@
                 'GERENTE_RIESGOS': 'bg-purple-600',
                 'ADMIN': 'bg-slate-900 dark:bg-white'
             };
-            dot.className = `w-2 h-2 rounded-full ${colors[role] || 'bg-slate-500'}`;
+            if (dot) dot.className = `w-2 h-2 rounded-full ${colors[role] || 'bg-slate-500'}`;
         }
 
         function updateSidebarUserCard(userObj) {
@@ -2144,6 +2440,16 @@
             if (topNameEl) topNameEl.textContent = userObj.nombre || 'Operador Bancario';
             if (topRoleEl) topRoleEl.textContent = userObj.cargo || roleKey;
             if (topAvatarEl) topAvatarEl.innerHTML = svgContent;
+
+            // Control de visibilidad del botón de Restauración de Fábrica para ADMIN
+            const resetBtn = document.getElementById('btn-header-reset-factory');
+            if (resetBtn) {
+                if (roleKey === 'ADMIN') {
+                    resetBtn.classList.remove('hidden');
+                } else {
+                    resetBtn.classList.add('hidden');
+                }
+            }
 
             // Mantener select sincronizado
             const sel = document.getElementById('role-selector');
@@ -4218,9 +4524,11 @@
         // Inicialización de la Aplicación al Cargar
         window.onload = function () {
             initTheme();
+            verificarYLimpiarCacheVersion();
             initInteractiveCanvas();
             renderInicioAvatars();
             loadState();
+            lucide.createIcons();
             state.activeCedulaDocument = generarCedulaSintetica('0928374651', 'María Fernanda González');
 
             document.getElementById('role-selector').value = state.role;
@@ -4242,6 +4550,7 @@
             switchTab('inicio');
             renderAll();
             renderInicioAvatars();
+            lucide.createIcons();
         };
     </script>
 </body>
