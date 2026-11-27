@@ -17,7 +17,8 @@ const {
   obtenerDocumentosExpediente,
   transicionarSolicitud,
   obtenerAmortizacionPorId,
-  simularAmortizacion
+  simularAmortizacion,
+  eliminarSolicitud
 } = require('./credit.controller');
 
 const {
@@ -137,6 +138,19 @@ router.patch(
   reglasTransicionarSolicitud,
   verificarValidaciones,
   transicionarSolicitud
+);
+
+/**
+ * @route   DELETE /api/v1/creditos/:id
+ * @desc    Eliminar solicitud de crédito y tareas asociadas de SQLite
+ * @access  Privado: Roles [ADMIN, ASESOR, GERENTE_RIESGOS]
+ */
+router.delete(
+  '/:id',
+  generalDirectoryLimiter,
+  autenticarUsuario,
+  autorizarRoles('ADMIN', 'ASESOR', 'GERENTE_RIESGOS'),
+  eliminarSolicitud
 );
 
 module.exports = router;

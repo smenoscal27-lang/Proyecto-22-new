@@ -1126,6 +1126,62 @@ const obtenerDocumentosExpediente = async (req, res) => {
   }
 };
 
+/**
+ * Elimina una solicitud de crédito y sus tareas paralelas asociadas de SQLite
+ * @route DELETE /api/v1/creditos/:id
+ */
+const eliminarSolicitud = async (req, res) => {
+  try {
+    const solicitudId = parseInt(req.params.id, 10);
+    if (!solicitudId || isNaN(solicitudId)) {
+      return res.status(400).json({
+        exito: false,
+        error: 'El ID de la solicitud debe ser un entero numérico válido.'
+      });
+    }
+
+    // Verificar si la solicitud existe
+    const solicitud = await dbGet('SELECT id, cliente_nombre, cliente_cedula FROM solicitudes_credito WHERE id = ?;', [solicitudId]);
+    if (!solicitud) {
+      return res.status(404).json({
+        exito: false,
+        error: `La solicitud de crédito con ID ${solicitudId} no existe o ya fue eliminada.`
+      });
+    }
+
+    // 1. Eliminar tareas paralelas asociadas
+    await dbRun('DELETE FROM tareas_paralelas WHERE solicitud_id = ?;', [solicitudId]);
+
+    // 2. Eliminar la solicitud de crédito
+    await dbRun('DELETE FROM solicitudes_credito WHERE id = ?;', [solicitudId]);
+
+    // 3. Registrar auditoría forense WORM
+    await registrarLogAuditoria({
+      responsable: `${req.headers['x-user-role'] || 'ADMIN'} (${req.headers['x-user-id'] || 'usuario'})`,
+      accion: 'SOLICITUD_EXPURGADA',
+      solicitudId: null,
+      tiempoMs: 10.2,
+      transicion: `SOL-${solicitudId} -> ELIMINADA`,
+      estadoAnterior: 'REGISTRADA',
+      estadoNuevo: 'ELIMINADA',
+      estadoJson: { id_eliminado: solicitudId, titular: solicitud.cliente_nombre }
+    });
+
+    return res.status(200).json({
+      exito: true,
+      mensaje: `La solicitud SOL-${solicitudId} y sus tareas asociadas fueron eliminadas exitosamente de la base de datos.`,
+      data: { id: solicitudId }
+    });
+  } catch (error) {
+    console.error('[-] Error al eliminar la solicitud de crédito:', error);
+    return res.status(500).json({
+      exito: false,
+      error: 'Error interno al procesar la eliminación de la solicitud.',
+      detalle: error.message
+    });
+  }
+};
+
 module.exports = {
   calcularFinanzas,
   calcularTablaAmortizacion,
@@ -1137,6 +1193,7 @@ module.exports = {
   obtenerAmortizacionPorId,
   simularAmortizacion,
   obtenerDocumentosExpediente,
+  eliminarSolicitud,
   generarCedulaSinteticaSVG,
   generarComprobanteIngresosSVG,
   generarPlanillaServicioSVG

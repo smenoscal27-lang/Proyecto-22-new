@@ -22,6 +22,7 @@ const taskRoutes = require('./task.routes');
 const ruleRoutes = require('./rule.routes');
 const auditRoutes = require('./audit.routes');
 const authRoutes = require('./auth.routes');
+const identityRoutes = require('./identity.routes');
 const authController = require('./auth.controller');
 const {
   apiGeneralLimiter,
@@ -199,6 +200,7 @@ app.use('/api/v1/creditos', creditRoutes);
 app.use('/api/v1/tareas', taskRoutes);
 app.use('/api/v1/reglas', ruleRoutes);
 app.use('/api/v1/auditoria', auditRoutes);
+app.use('/api/v1/identidad', identityRoutes);
 
 // Notificaciones automáticas Email y SMS
 app.get('/api/v1/notificaciones', async (req, res) => {
